@@ -753,7 +753,7 @@ function FilterBar({
   hasRes?: boolean;
 }) {
   const genres = genresOf(titles);
-  const sel = "rounded-full border border-border/60 bg-card/70 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40";
+  const sel = "appearance-none cursor-pointer rounded-full border border-border/60 bg-card/70 px-4 py-2 pr-9 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40 bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23999%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M6 9l6 6 6-6%22/></svg>')] bg-no-repeat bg-[right_0.9rem_center]";
   const active = f.genre || f.name !== EMPTY_FILTER.name || f.date || f.recent;
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2 [&>select]:max-w-full">
