@@ -235,12 +235,14 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
   const hit = disk[key];
   if (hit && (hit.m || Date.now() - hit.t < MISS_TTL)) return Promise.resolve(hit.m);
   if (!mem.has(key)) {
+    // AniList/Kitsu primero: si el título existe como anime, se clasifica como anime
+    // (o película de anime) independientemente de lo que diga IMDB/Cinemeta/TVmaze.
     const providers: ((q: Query) => Promise<Meta | null>)[] =
       kind === "anime"
         ? [anilist, kitsu, (q) => cinemeta(q, "series"), tvmaze]
         : kind === "movie"
-          ? [(q) => cinemeta(q, "movie"), anilist, (q) => cinemeta(q, "series")]
-          : [(q) => cinemeta(q, "series"), anilist, tvmaze, (q) => cinemeta(q, "movie"), kitsu];
+          ? [anilist, (q) => cinemeta(q, "movie"), kitsu, (q) => cinemeta(q, "series")]
+          : [anilist, kitsu, (q) => cinemeta(q, "series"), tvmaze, (q) => cinemeta(q, "movie")];
     mem.set(
       key,
       (async () => {
