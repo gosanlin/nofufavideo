@@ -56,6 +56,19 @@ export function Home({ titles, onOpen, onPlay }: Props) {
 
   const list = s.watchlist.map((id) => byId.get(id)).filter(Boolean) as Title[];
   const recent = [...titles].sort((a, b) => b.added - a.added).slice(0, 20);
+  const franchises = useMemo(() => {
+    const map = new Map<string, Title[]>();
+    for (const t of titles.filter((x) => x.kind === "movie")) {
+      const raw = (t.meta?.title ?? t.name).trim();
+      const words = raw.split(/\s+/).filter(Boolean);
+      const base = words.slice(0, Math.min(2, words.length)).join(" ");
+      if (!base) continue;
+      const arr = map.get(base) ?? [];
+      arr.push(t);
+      map.set(base, arr);
+    }
+    return [...map.entries()].filter(([, v]) => v.length >= 2);
+  }, [titles]);
   const liked = titles.filter((t) => s.rating[t.id] === 1);
   const kinds: [Kind, string][] = [
     ["series", "Series"],
@@ -236,6 +249,13 @@ export function Home({ titles, onOpen, onPlay }: Props) {
             />
           ))}
         </Row>
+        {franchises.map(([name, items]) => (
+          <Row key={name} title={`Franquicia / Saga: ${name}`}>
+            {items.map((t) => (
+              <PosterCard key={t.id} t={t} onOpen={() => onOpen(t)} />
+            ))}
+          </Row>
+        ))}
         {kinds.map(([k, label]) => {
           const items = titles.filter((t) => t.kind === k);
           return items.length ? (
