@@ -591,36 +591,10 @@ export function TvApp() {
                 set={(v) => actions.setSettings({ tvMode: v })}
               />
               <Toggle
-                label="Modo noche en el audio del reproductor"
-                on={s.settings.nightMode}
-                set={(v) => actions.setSettings({ nightMode: v })}
-              />
-              <Toggle
-                label='Mostrar la fila "Seguir viendo" en Inicio'
-                on={s.settings.showContinue}
-                set={(v) => actions.setSettings({ showContinue: v })}
-              />
-              <Toggle
-                label="Mostrar marca de agua del canal"
-                on={s.settings.showWatermark}
-                set={(v) => actions.setSettings({ showWatermark: v })}
-              />
-              <Toggle
                 label="Reducir animaciones y rotación del destacado"
                 on={s.settings.reduceMotion}
                 set={(v) => actions.setSettings({ reduceMotion: v })}
               />
-              <label className="flex items-center justify-between gap-3">
-                <span>Máximo de títulos en "Seguir viendo"</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={s.settings.continueLimit}
-                  onChange={(e) => actions.setSettings({ continueLimit: Math.max(1, Math.min(60, Number(e.target.value) || 20)) })}
-                  className="w-16 rounded bg-secondary px-2 py-1 text-sm outline-none focus:ring-2 focus:ring-primary"
-                />
-              </label>
             </div>
             {window.nofufa?.getKeys && <Accounts />}
 
