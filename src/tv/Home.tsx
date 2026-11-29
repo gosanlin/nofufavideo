@@ -308,7 +308,7 @@ export function Browse({
           <p className="mb-3 text-sm text-muted-foreground">
             {titles.length} títulos · página {page} de {totalPages}
           </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:gap-x-4 [&>button]:w-full">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] lg:gap-x-4 [&>button]:w-full">
             {pageItems.map((t) => (
               <PosterCard key={t.id} t={t} onOpen={() => onOpen(t)} />
             ))}
