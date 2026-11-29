@@ -235,14 +235,12 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
   const hit = disk[key];
   if (hit && (hit.m || Date.now() - hit.t < MISS_TTL)) return Promise.resolve(hit.m);
   if (!mem.has(key)) {
-    // AniList/Kitsu primero: si el título existe como anime, se clasifica como anime
-    // (o película de anime) independientemente de lo que diga IMDB/Cinemeta/TVmaze.
     const providers: ((q: Query) => Promise<Meta | null>)[] =
       kind === "anime"
         ? [anilist, kitsu, (q) => cinemeta(q, "series"), tvmaze]
         : kind === "movie"
-          ? [anilist, (q) => cinemeta(q, "movie"), kitsu, (q) => cinemeta(q, "series")]
-          : [anilist, kitsu, (q) => cinemeta(q, "series"), tvmaze, (q) => cinemeta(q, "movie")];
+          ? [(q) => cinemeta(q, "movie"), anilist, (q) => cinemeta(q, "series")]
+          : [(q) => cinemeta(q, "series"), anilist, tvmaze, (q) => cinemeta(q, "movie"), kitsu];
     mem.set(
       key,
       (async () => {
@@ -260,6 +258,15 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
           }
         }
         if (res && kind === "anime") res = { ...res, kind: "anime" };
+        // Clasificación independiente: si un título marcado como serie existe en AniList
+        // como anime, se etiqueta como anime sin tocar sus datos ni imágenes (que siguen
+        // viniendo de Cinemeta/IMDB).
+        if (res && kind === "series") {
+          try {
+            const animeRes = await anilist(queryVariants(name)[0]!);
+            if (animeRes && animeRes.kind === "anime") res.kind = "anime";
+          } catch { /* */ }
+        }
         if (res) res = await toSpanish(res);
         if (res || !failed) {
           disk[key] = { m: res, t: Date.now() };
