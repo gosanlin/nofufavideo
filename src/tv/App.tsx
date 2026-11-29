@@ -681,6 +681,21 @@ export function TvApp() {
                   )}
                   <button
                     onClick={() => {
+                      if (!p.avatar) return;
+                      setCropProfileId(p.id);
+                      setCropSrc(p.avatar);
+                      setCropZoom(1);
+                      setCropX(0);
+                      setCropY(0);
+                      setProfilesOpen(false);
+                    }}
+                    className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
+                    disabled={!p.avatar}
+                  >
+                    Recortar
+                  </button>
+                  <button
+                    onClick={() => {
                       const input = document.createElement("input");
                       input.type = "file";
                       input.accept = "image/*";
@@ -891,23 +906,7 @@ export function TvApp() {
                 className="w-40"
               />
             </label>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                onClick={() => actions.setSettings({ theme: "custom", customTheme: {
-                  "--background": "#0b0b0f",
-                  "--foreground": "#f5f5f5",
-                  "--card": "#14141a",
-                  "--primary": s.settings.primaryColor || "#dc1e2d",
-                  "--border": "rgba(255,255,255,0.12)",
-                } })}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${s.settings.theme === "custom" ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"}`}
-              >
-                Tema personalizado
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              El tema personalizado aplica variables CSS editables; puedes ampliarlo añadiendo más variables en customTheme.
-            </p>
+
 
             <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Mis datos
