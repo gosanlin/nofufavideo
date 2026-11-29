@@ -257,6 +257,7 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
             }
           }
         }
+        if (res && kind === "anime") res = { ...res, kind: "anime" };
         if (res) res = await toSpanish(res);
         if (res || !failed) {
           disk[key] = { m: res, t: Date.now() };

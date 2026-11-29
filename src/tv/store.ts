@@ -27,6 +27,7 @@ export interface State {
     langAt?: number;
     tvMode: boolean;
     nightMode: boolean;
+    reduceMotion: boolean;
     speed: number;
     /** no guardar progreso ni historial */
     pauseHistory: boolean;
@@ -88,6 +89,7 @@ const empty: State = {
     showWatermark: true,
     tvMode: false,
     nightMode: false,
+    reduceMotion: false,
     speed: 1,
     pauseHistory: false,
     showContinue: true,

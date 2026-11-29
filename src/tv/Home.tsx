@@ -46,10 +46,10 @@ export function Home({ titles, onOpen, onPlay }: Props) {
     setTick((k) => k + 1);
   };
   useEffect(() => {
-    if (paused || featured.length < 2) return;
+    if (paused || featured.length < 2 || s.settings.reduceMotion) return;
     const i = setTimeout(() => setHi((h) => (h + 1) % n), DURATION);
     return () => clearTimeout(i);
-  }, [paused, hi, tick, n, featured.length]);
+  }, [paused, hi, tick, n, featured.length, s.settings.reduceMotion]);
   // arrastrar / deslizar el destacado
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
   const hero = featured[hi % Math.max(1, featured.length)];
@@ -207,6 +207,21 @@ export function Home({ titles, onOpen, onPlay }: Props) {
           <Row title="Mi lista">
             {list.map((t) => (
               <PosterCard key={t.id} t={t} onOpen={() => onOpen(t)} />
+            ))}
+          </Row>
+        )}
+        {s.settings.showContinue && cont.length > 0 && (
+          <Row title="Seguir viendo">
+            {cont.map(({ title, ep, t: tt, d }) => (
+              <Card
+                key={title.id}
+                t={title}
+                thumbEp={ep}
+                progress={d ? tt / d : 0}
+                onOpen={() => onOpen(title)}
+                onPlay={() => onPlay(title, ep, tt)}
+                sub={title.meta?.title ?? title.name}
+              />
             ))}
           </Row>
         )}

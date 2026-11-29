@@ -19,7 +19,7 @@ import { Home, Browse } from "./Home";
 import { TitlePage } from "./TitlePage";
 import { Player } from "./Player";
 import logo from "./logo.png";
-import { getApiKey, loadLulu, readCatalogCache, setApiKey } from "./lulu";
+import { loadLulu, readCatalogCache } from "./lulu";
 import { loadVerHora } from "./verhora";
 import { mergeTitles } from "./merge";
 
@@ -89,12 +89,19 @@ export function TvApp() {
   const [catalogMsg, setCatalogMsg] = useState("");
   const main = useRef<HTMLDivElement>(null);
 
+  const META_ALIASES: Record<string, string> = {
+    "Hora de Aventura": "Adventure Time",
+    "Hora de Aventura: Fionna y Cake": "Adventure Time: Fionna and Cake",
+    "Hora de Aventura: Misiones Secundarias": "Adventure Time: Side Quests",
+    "Hora de Aventura: Tierras Lejanas": "Adventure Time: Distant Lands",
+  };
   const enrich = useCallback((list: Title[]) => {
     const o = loadOverrides();
     list.forEach((t) => {
       if (o[t.id]) return; // corregido a mano: no se vuelve a buscar
       if (t.meta?.source === "local" && t.meta.description && t.images?.poster) return;
-      fetchMeta(t.name, t.kind)
+      const searchName = META_ALIASES[t.name] ?? t.name;
+      fetchMeta(searchName, t.kind)
         .then((meta) => {
           if (!meta) return;
           setTitles((cs) =>
@@ -102,8 +109,13 @@ export function TvApp() {
               x.id === t.id
                 ? {
                     ...x,
-                    meta: { ...meta, ...(x.meta?.source === "local" ? x.meta : {}) },
-                    kind: x.kind === "series" && meta.kind === "anime" ? "anime" : x.kind,
+                    meta: {
+                      ...meta,
+                      title: x.id.startsWith("verhora-") ? t.name : meta.title,
+                      ...(x.meta?.source === "local" ? x.meta : {}),
+                      kind: x.kind === "anime" || meta.kind === "anime" ? "anime" : (x.meta?.source === "local" ? x.meta?.kind : meta.kind) ?? meta.kind,
+                    },
+                    kind: x.kind === "anime" || meta.kind === "anime" ? "anime" : x.kind,
                   }
                 : x,
             ),
@@ -557,7 +569,12 @@ export function TvApp() {
                 navegador y solo se actualiza al pulsar "Recargar catálogo".
               </p>
             )}
-            {!window.nofufa && <ApiKeyField onSaved={() => loadCatalog(true)} />}
+            {!window.nofufa && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                El catálogo de LuluStream se actualiza automáticamente desde GitHub Actions con la clave del repositorio;
+                no necesitas introducir ninguna clave manualmente.
+              </p>
+            )}
             <p className={`mt-2 text-xs text-muted-foreground ${window.nofufa ? "" : "hidden"}`}>
               Organiza por carpetas: cada subcarpeta es una serie o película. Usa carpetas llamadas
               "Películas", "Series" o "Anime" para clasificarlas. Opcional: poster.jpg y fanart.jpg
@@ -565,7 +582,7 @@ export function TvApp() {
             </p>
 
             <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Reproducción
+              Interfaz y reproducción
             </p>
             <div className="mt-2 space-y-2 text-sm">
               <Toggle
@@ -573,6 +590,37 @@ export function TvApp() {
                 on={s.settings.tvMode}
                 set={(v) => actions.setSettings({ tvMode: v })}
               />
+              <Toggle
+                label="Modo noche en el audio del reproductor"
+                on={s.settings.nightMode}
+                set={(v) => actions.setSettings({ nightMode: v })}
+              />
+              <Toggle
+                label="Mostrar la fila \"Seguir viendo\" en Inicio"
+                on={s.settings.showContinue}
+                set={(v) => actions.setSettings({ showContinue: v })}
+              />
+              <Toggle
+                label="Mostrar marca de agua del canal"
+                on={s.settings.showWatermark}
+                set={(v) => actions.setSettings({ showWatermark: v })}
+              />
+              <Toggle
+                label="Reducir animaciones y rotación del destacado"
+                on={s.settings.reduceMotion}
+                set={(v) => actions.setSettings({ reduceMotion: v })}
+              />
+              <label className="flex items-center justify-between gap-3">
+                <span>Máximo de títulos en \"Seguir viendo\"</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={s.settings.continueLimit}
+                  onChange={(e) => actions.setSettings({ continueLimit: Math.max(1, Math.min(60, Number(e.target.value) || 20)) })}
+                  className="w-16 rounded bg-secondary px-2 py-1 text-sm outline-none focus:ring-2 focus:ring-primary"
+                />
+              </label>
             </div>
             {window.nofufa?.getKeys && <Accounts />}
 
@@ -675,38 +723,6 @@ export function TvApp() {
   );
 }
 
-function ApiKeyField({ onSaved }: { onSaved: () => void }) {
-  const [k, setK] = useState(() => getApiKey());
-  return (
-    <div className="mt-4">
-      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground" htmlFor="lulukey">
-        Clave API de LuluStream
-      </label>
-      <div className="mt-1 flex gap-2">
-        <input
-          id="lulukey"
-          type="password"
-          value={k}
-          onChange={(e) => setK(e.target.value)}
-          placeholder="Pega tu clave para ver los vídeos nuevos al momento"
-          className="min-w-0 flex-1 rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
-        />
-        <button
-          onClick={() => {
-            setApiKey(k);
-            onSaved();
-          }}
-          className="rounded-md bg-secondary px-3 text-sm font-semibold hover:bg-accent"
-        >
-          Guardar
-        </button>
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Se guarda solo en este navegador. Sin clave, los vídeos nuevos aparecen cuando GitHub actualiza el catálogo (cada 15 min).
-      </p>
-    </div>
-  );
-}
 
 function Choice<T extends number>({
   label,
