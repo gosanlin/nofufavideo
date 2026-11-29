@@ -596,7 +596,7 @@ export function TvApp() {
                 set={(v) => actions.setSettings({ nightMode: v })}
               />
               <Toggle
-                label="Mostrar la fila \"Seguir viendo\" en Inicio"
+                label='Mostrar la fila "Seguir viendo" en Inicio'
                 on={s.settings.showContinue}
                 set={(v) => actions.setSettings({ showContinue: v })}
               />
@@ -611,7 +611,7 @@ export function TvApp() {
                 set={(v) => actions.setSettings({ reduceMotion: v })}
               />
               <label className="flex items-center justify-between gap-3">
-                <span>Máximo de títulos en \"Seguir viendo\"</span>
+                <span>Máximo de títulos en "Seguir viendo"</span>
                 <input
                   type="number"
                   min={1}
