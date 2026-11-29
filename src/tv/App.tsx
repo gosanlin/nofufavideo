@@ -95,6 +95,12 @@ export function TvApp() {
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
   const [newProfileAvatar, setNewProfileAvatar] = useState("");
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [cropProfileId, setCropProfileId] = useState<string | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+  const cropImgRef = useRef<HTMLImageElement | null>(null);
   const profiles = getProfiles();
   const activeProfileId = getActiveProfileId();
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
@@ -105,11 +111,20 @@ export function TvApp() {
   const [catalogMsg, setCatalogMsg] = useState("");
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove("theme-light", "theme-hc", "theme-amoled");
+    root.classList.remove("theme-light", "theme-hc", "theme-amoled", "theme-custom");
     if (s.settings.theme && s.settings.theme !== "dark") root.classList.add(`theme-${s.settings.theme}`);
     if (s.settings.primaryColor) root.style.setProperty("--primary", s.settings.primaryColor);
     else root.style.removeProperty("--primary");
-  }, [s.settings.theme, s.settings.primaryColor]);
+    // tema personalizado
+    if (s.settings.theme === "custom") {
+      for (const [k, v] of Object.entries(s.settings.customTheme ?? {})) {
+        root.style.setProperty(k, v);
+      }
+    }
+    // logo hue
+    const logoEl = document.querySelector(".app-logo") as HTMLElement | null;
+    if (logoEl) logoEl.style.filter = `hue-rotate(${s.settings.logoHue || 0}deg) saturate(1.2)`;
+  }, [s.settings.theme, s.settings.primaryColor, s.settings.customTheme, s.settings.logoHue]);
 
   const main = useRef<HTMLDivElement>(null);
 
@@ -391,7 +406,7 @@ export function TvApp() {
           onClick={() => go({ page: "home" })}
           className={`flex shrink-0 items-center gap-2 ${searchOpen ? "hidden sm:flex" : ""}`}
         >
-          <img src={logo} alt="" className="size-7 rounded-full sm:size-8" />
+          <img src={logo} alt="" className="app-logo size-7 rounded-full sm:size-8" />
           <span className="text-base font-extrabold tracking-tight sm:text-lg">
             Nofufa<span className="text-primary"> Video</span>
           </span>
@@ -532,6 +547,99 @@ export function TvApp() {
       </div>
 
 
+      {cropSrc && cropProfileId && (
+        <div className="tv-modal fixed inset-0 z-50 grid place-items-center bg-scrim/70 p-3 sm:p-6">
+          <div className="w-full max-w-md rounded-xl bg-popover p-5 sm:p-6 text-popover-foreground shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold">Recortar avatar</h2>
+              <button onClick={() => { setCropSrc(null); setCropProfileId(null); }} aria-label="Cerrar">
+                <X className="size-5" />
+              </button>
+            </div>
+            <div
+              className="relative mx-auto size-64 overflow-hidden rounded-full border-2 border-border/60 bg-card"
+              onMouseDown={(e) => {
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const origX = cropX;
+                const origY = cropY;
+                const move = (ev: MouseEvent) => {
+                  setCropX(origX + (ev.clientX - startX));
+                  setCropY(origY + (ev.clientY - startY));
+                };
+                const up = () => {
+                  window.removeEventListener("mousemove", move);
+                  window.removeEventListener("mouseup", up);
+                };
+                window.addEventListener("mousemove", move);
+                window.addEventListener("mouseup", up);
+              }}
+              style={{ cursor: "grab" }}
+            >
+              <img
+                ref={cropImgRef}
+                src={cropSrc}
+                alt="crop"
+                draggable={false}
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  transform: `translate(calc(-50% + ${cropX}px), calc(-50% + ${cropY}px)) scale(${cropZoom})`,
+                  transformOrigin: "center",
+                  maxWidth: "none",
+                }}
+              />
+            </div>
+            <div className="mt-4 space-y-2 text-sm">
+              <label className="flex items-center justify-between gap-3">
+                <span>Zoom</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.01}
+                  value={cropZoom}
+                  onChange={(e) => setCropZoom(Number(e.target.value))}
+                  className="w-40"
+                />
+              </label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => { setCropSrc(null); setCropProfileId(null); }}
+                className="rounded-md bg-secondary px-4 py-2 text-sm font-semibold hover:bg-accent"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  const img = cropImgRef.current;
+                  if (!img || !cropProfileId) return;
+                  const canvas = document.createElement("canvas");
+                  const size = 256;
+                  canvas.width = size;
+                  canvas.height = size;
+                  const ctx = canvas.getContext("2d");
+                  if (!ctx) return;
+                  ctx.translate(size / 2, size / 2);
+                  ctx.scale(cropZoom, cropZoom);
+                  ctx.translate(cropX, cropY);
+                  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+                  const data = canvas.toDataURL("image/png");
+                  updateProfile(cropProfileId, { avatar: data });
+                  setCropSrc(null);
+                  setCropProfileId(null);
+                  window.location.reload();
+                }}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {profilesOpen && (
         <div
           className="tv-modal fixed inset-0 z-50 grid place-items-center bg-scrim/70 p-3 sm:p-6"
@@ -573,9 +681,30 @@ export function TvApp() {
                   )}
                   <button
                     onClick={() => {
-                      const url = prompt("URL de avatar (png/jpg/webp/gif):", p.avatar);
-                      if (url !== null) updateProfile(p.id, { avatar: url.trim() });
-                      setProfilesOpen(false);
+                      const input = document.createElement("input");
+                      input.type = "file";
+                      input.accept = "image/*";
+                      input.onchange = () => {
+                        const file = input.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const data = String(reader.result || "");
+                          if (file.type === "image/gif") {
+                            updateProfile(p.id, { avatar: data });
+                            window.location.reload();
+                          } else {
+                            setCropProfileId(p.id);
+                            setCropSrc(data);
+                            setCropZoom(1);
+                            setCropX(0);
+                            setCropY(0);
+                            setProfilesOpen(false);
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                      };
+                      input.click();
                     }}
                     className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
                   >
@@ -751,8 +880,33 @@ export function TvApp() {
                 className="h-9 w-16 cursor-pointer rounded bg-secondary"
               />
             </label>
+            <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+              <span>Matiz del logo</span>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={s.settings.logoHue || 0}
+                onChange={(e) => actions.setSettings({ logoHue: Number(e.target.value) })}
+                className="w-40"
+              />
+            </label>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                onClick={() => actions.setSettings({ theme: "custom", customTheme: {
+                  "--background": "#0b0b0f",
+                  "--foreground": "#f5f5f5",
+                  "--card": "#14141a",
+                  "--primary": s.settings.primaryColor || "#dc1e2d",
+                  "--border": "rgba(255,255,255,0.12)",
+                } })}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${s.settings.theme === "custom" ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"}`}
+              >
+                Tema personalizado
+              </button>
+            </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              El color principal se aplica a botones, anillos y acentos. Los cambios se guardan por perfil.
+              El tema personalizado aplica variables CSS editables; puedes ampliarlo añadiendo más variables en customTheme.
             </p>
 
             <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">

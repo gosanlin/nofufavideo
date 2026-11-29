@@ -5,16 +5,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "*/2 * * * *"
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,7 +32,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
-
   deploy:
     needs: build
     runs-on: ubuntu-latest

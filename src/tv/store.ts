@@ -26,8 +26,10 @@ export interface State {
     /** cuándo se cambió por última vez el idioma de audio/subtítulos en Ajustes */
     langAt?: number;
     tvMode: boolean;
-    theme: "dark" | "light" | "hc" | "amoled";
+    theme: "dark" | "light" | "hc" | "amoled" | "custom";
     primaryColor: string;
+    logoHue: number;
+    customTheme: Record<string, string>;
     nightMode: boolean;
     reduceMotion: boolean;
     speed: number;
@@ -143,6 +145,8 @@ const empty: State = {
     tvMode: false,
     theme: "dark",
     primaryColor: "",
+    logoHue: 0,
+    customTheme: {},
     nightMode: false,
     reduceMotion: false,
     speed: 1,
