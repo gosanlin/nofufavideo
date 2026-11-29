@@ -753,7 +753,7 @@ function FilterBar({
   hasRes?: boolean;
 }) {
   const genres = genresOf(titles);
-  const sel = "rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold";
+  const sel = "rounded-full border border-border/60 bg-card/70 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40";
   const active = f.genre || f.name !== EMPTY_FILTER.name || f.date || f.recent;
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2 [&>select]:max-w-full">
@@ -787,14 +787,14 @@ function FilterBar({
       <button
         onClick={() => set({ ...f, recent: !f.recent })}
         aria-pressed={f.recent}
-        className={`rounded-md px-3 py-1.5 text-sm font-semibold ${f.recent ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-accent"}`}
+        className={`rounded-full border px-4 py-2 text-sm font-medium shadow-sm backdrop-blur transition focus:outline-none focus:ring-2 focus:ring-primary/40 ${f.recent ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"}`}
       >
         Añadidos recientemente
       </button>
       {active && (
         <button
           onClick={() => set(EMPTY_FILTER)}
-          className="text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-accent/60 hover:text-foreground"
         >
           Quitar filtros
         </button>

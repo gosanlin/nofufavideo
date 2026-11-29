@@ -250,7 +250,7 @@ export function Home({ titles, onOpen, onPlay }: Props) {
           ))}
         </Row>
         {franchises.map(([name, items]) => (
-          <Row key={name} title={`Franquicia / Saga: ${name}`}>
+          <Row key={name} title={`Películas: ${name}`}>
             {items.map((t) => (
               <PosterCard key={t.id} t={t} onOpen={() => onOpen(t)} />
             ))}

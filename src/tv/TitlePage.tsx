@@ -4,6 +4,8 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  LayoutGrid,
+  List,
   FolderOpen,
   PencilLine,
   Play,
@@ -68,6 +70,7 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
   const [tab, setTab] = useState<"episodes" | "details">(
     t.episodes.length > 1 ? "episodes" : "details",
   );
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [open, setOpen] = useState(false);
   useEffect(() => {
     setSeason(resumeEp.season);
@@ -268,6 +271,17 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
           <>
             <div className="flex items-center justify-between py-5">
               <p className="text-muted-foreground">{eps.length} episodios</p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setViewMode((m) => (m === "grid" ? "list" : "grid"))}
+                  aria-label="Cambiar vista de episodios"
+                  title={viewMode === "grid" ? "Vista de lista" : "Vista de rejilla"}
+                  className="flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-accent/60"
+                >
+                  {viewMode === "grid" ? <List className="size-4" /> : <LayoutGrid className="size-4" />}
+                  {viewMode === "grid" ? "Lista" : "Rejilla"}
+                </button>
+              </div>
               <button
                 onClick={() =>
                   actions.setWatched(
@@ -281,11 +295,19 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
                 {allWatched ? "Marcar temporada como no vista" : "Marcar temporada como vista"}
               </button>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-x-5 gap-y-8">
-              {eps.map((e) => (
-                <EpisodeCard key={e.id} t={t} e={e} onPlay={onPlay} />
-              ))}
-            </div>
+            {viewMode === "grid" ? (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-x-5 gap-y-8">
+                {eps.map((e) => (
+                  <EpisodeCard key={e.id} t={t} e={e} onPlay={onPlay} />
+                ))}
+              </div>
+            ) : (
+              <div className="divide-y divide-border/40">
+                {eps.map((e) => (
+                  <EpisodeListRow key={e.id} t={t} e={e} onPlay={onPlay} />
+                ))}
+              </div>
+            )}
           </>
         )}
         {tab === "details" && (
@@ -356,6 +378,61 @@ function Tab({
     </button>
   );
 }
+
+
+function EpisodeListRow({
+  t,
+  e,
+  onPlay,
+}: {
+  t: Title;
+  e: Episode;
+  onPlay: (e: Episode, at?: number) => void;
+}) {
+  const s = useStore();
+  const em = episodeMeta(t, e);
+  const [metaBad, setMetaBad] = useState(false);
+  const metaThumb = metaBad ? undefined : em?.thumbnail;
+  const img = useThumb(e, metaThumb);
+  const p = s.progress[e.id];
+  const watched = s.watched[e.id];
+  return (
+    <button
+      onClick={() => onPlay(e, p?.t)}
+      className="flex w-full items-center gap-4 py-3 text-left transition hover:bg-accent/40"
+    >
+      <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-md bg-card">
+        <Art
+          src={img}
+          alt={episodeTitle(t, e)}
+          onError={metaThumb && img === metaThumb ? () => setMetaBad(true) : undefined}
+          className="absolute inset-0 size-full"
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-bold">
+          {epNum(e)}. {episodeTitle(t, e)}
+        </h3>
+        {em?.overview && (
+          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{em.overview}</p>
+        )}
+        {e.dubs && e.dubs.length > 0 && (
+          <p className="mt-1 flex flex-wrap gap-1">
+            {sortDubs(e.dubs).map((d) => (
+              <span key={d.lang} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-secondary-foreground">
+                {d.lang}
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
+      <div className="shrink-0 text-xs font-semibold text-muted-foreground">
+        {watched ? "Visto" : p ? `${Math.round((p.t / p.d) * 100)}%` : ""}
+      </div>
+    </button>
+  );
+}
+
 
 function EpisodeCard({
   t,
