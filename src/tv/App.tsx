@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, RefreshCw, Search, Settings, X, ArrowLeft, Trash2, FolderPlus, Home as HomeIcon, Film, Tv, Sparkles, Bookmark, History as HistoryIcon, Download, Upload, RotateCcw } from "lucide-react";
+import { FolderOpen, RefreshCw, Search, Settings, X, ChevronDown, ArrowLeft, Trash2, FolderPlus, Home as HomeIcon, Film, Tv, Sparkles, Bookmark, History as HistoryIcon, Download, Upload, RotateCcw } from "lucide-react";
 import type { Episode, Keys, Meta, Title } from "./types";
 import { demoTitles, shuffleQueue, slugMap, titlesFromRoots } from "./library";
 import {
@@ -15,6 +15,15 @@ import {
 import { useTvNavigation } from "./tvnav";
 import { fetchMeta, clearMetaCache } from "./metadata";
 import { actions, useStore } from "./store";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Home, Browse } from "./Home";
 import { TitlePage } from "./TitlePage";
 import { Player } from "./Player";
@@ -753,41 +762,75 @@ function FilterBar({
   hasRes?: boolean;
 }) {
   const genres = genresOf(titles);
-  const sel = "appearance-none cursor-pointer rounded-full border border-border/60 bg-card/70 px-4 py-2 pr-9 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40 bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23999%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M6 9l6 6 6-6%22/></svg>')] bg-no-repeat bg-[right_0.9rem_center]";
   const active = f.genre || f.name !== EMPTY_FILTER.name || f.date || f.recent;
+  const pill =
+    "inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40";
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2 [&>select]:max-w-full">
-      <select aria-label="Género" value={f.genre} onChange={(e) => set({ ...f, genre: e.target.value })} className={sel}>
-        <option value="">Todos los géneros</option>
-        {genres.map((g) => (
-          <option key={g} value={g}>
-            {g}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label="Nombre"
-        value={f.name}
-        onChange={(e) => set({ ...f, name: e.target.value as LibFilter["name"] })}
-        className={sel}
-      >
-        <option value="az">Nombre: A-Z</option>
-        <option value="za">Nombre: Z-A</option>
-      </select>
-      <select
-        aria-label="Fecha"
-        value={f.date}
-        onChange={(e) => set({ ...f, date: e.target.value as LibFilter["date"] })}
-        className={sel}
-      >
-        <option value="">Fecha: cualquiera</option>
-        <option value="new">Fecha: más nuevo</option>
-        <option value="old">Fecha: más viejo</option>
-      </select>
+    <div className="mb-6 flex flex-wrap items-center gap-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className={pill}>
+            {f.genre ? f.genre : "Todos los géneros"}
+            <ChevronDown className="size-4 opacity-70" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-[12rem] rounded-xl border-border/60 bg-popover/95 p-1 shadow-xl backdrop-blur">
+          <DropdownMenuRadioGroup value={f.genre} onValueChange={(v) => set({ ...f, genre: v })}>
+            <DropdownMenuRadioItem value="" className="rounded-lg">Todos los géneros</DropdownMenuRadioItem>
+            {genres.map((g) => (
+              <DropdownMenuRadioItem key={g} value={g} className="rounded-lg">
+                {g}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className={pill}>
+            {f.name === "za" ? "Nombre: Z-A" : "Nombre: A-Z"}
+            <ChevronDown className="size-4 opacity-70" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-[10rem] rounded-xl border-border/60 bg-popover/95 p-1 shadow-xl backdrop-blur">
+          <DropdownMenuRadioGroup
+            value={f.name}
+            onValueChange={(v) => set({ ...f, name: v as LibFilter["name"] })}
+          >
+            <DropdownMenuRadioItem value="az" className="rounded-lg">Nombre: A-Z</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="za" className="rounded-lg">Nombre: Z-A</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className={pill}>
+            {f.date === "new" ? "Fecha: más nuevo" : f.date === "old" ? "Fecha: más viejo" : "Fecha: cualquiera"}
+            <ChevronDown className="size-4 opacity-70" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-[12rem] rounded-xl border-border/60 bg-popover/95 p-1 shadow-xl backdrop-blur">
+          <DropdownMenuRadioGroup
+            value={f.date}
+            onValueChange={(v) => set({ ...f, date: v as LibFilter["date"] })}
+          >
+            <DropdownMenuRadioItem value="" className="rounded-lg">Fecha: cualquiera</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="new" className="rounded-lg">Fecha: más nuevo</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="old" className="rounded-lg">Fecha: más viejo</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <button
         onClick={() => set({ ...f, recent: !f.recent })}
         aria-pressed={f.recent}
-        className={`rounded-full border px-4 py-2 text-sm font-medium shadow-sm backdrop-blur transition focus:outline-none focus:ring-2 focus:ring-primary/40 ${f.recent ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"}`}
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-sm backdrop-blur transition focus:outline-none focus:ring-2 focus:ring-primary/40 ${
+          f.recent
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"
+        }`}
       >
         Añadidos recientemente
       </button>
