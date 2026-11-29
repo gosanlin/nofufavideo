@@ -14,7 +14,8 @@ import {
 } from "./features";
 import { useTvNavigation } from "./tvnav";
 import { fetchMeta, clearMetaCache } from "./metadata";
-import { actions, useStore } from "./store";
+import { actions, useStore, getProfiles, getActiveProfileId, createProfile, updateProfile, deleteProfile, switchProfile } from "./store";
+import type { Profile } from "./store";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -91,11 +92,25 @@ export function TvApp() {
   const [filter, setFilter] = useState<LibFilter>(EMPTY_FILTER);
   const [playHidden, setPlayHidden] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const [newProfileName, setNewProfileName] = useState("");
+  const [newProfileAvatar, setNewProfileAvatar] = useState("");
+  const profiles = getProfiles();
+  const activeProfileId = getActiveProfileId();
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const [loading, setLoading] = useState(true);
   const [syncAt, setSyncAt] = useState<number | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [catalogMsg, setCatalogMsg] = useState("");
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("theme-light", "theme-hc", "theme-amoled");
+    if (s.settings.theme && s.settings.theme !== "dark") root.classList.add(`theme-${s.settings.theme}`);
+    if (s.settings.primaryColor) root.style.setProperty("--primary", s.settings.primaryColor);
+    else root.style.removeProperty("--primary");
+  }, [s.settings.theme, s.settings.primaryColor]);
+
   const main = useRef<HTMLDivElement>(null);
 
   const META_ALIASES: Record<string, string> = {
@@ -429,6 +444,18 @@ export function TvApp() {
             </button>
           )}
           <button
+            onClick={() => setProfilesOpen(true)}
+            aria-label="Perfiles"
+            className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border/60 bg-card/70 hover:bg-accent/60"
+            title="Perfiles"
+          >
+            {activeProfile?.avatar ? (
+              <img src={activeProfile.avatar} alt={activeProfile.name} className="size-full object-cover" />
+            ) : (
+              <span className="text-sm font-bold">{(activeProfile?.name ?? "P").charAt(0).toUpperCase()}</span>
+            )}
+          </button>
+          <button
             onClick={() => setSettingsOpen(true)}
             aria-label="Ajustes"
             className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
@@ -505,6 +532,100 @@ export function TvApp() {
       </div>
 
 
+      {profilesOpen && (
+        <div
+          className="tv-modal fixed inset-0 z-50 grid place-items-center bg-scrim/70 p-3 sm:p-6"
+          onClick={() => setProfilesOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-popover p-5 sm:p-6 text-popover-foreground shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl font-bold">Perfiles</h2>
+              <button onClick={() => setProfilesOpen(false)} aria-label="Cerrar">
+                <X className="size-5" />
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {profiles.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 rounded-lg bg-secondary/60 px-3 py-2">
+                  <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-card">
+                    {p.avatar ? (
+                      <img src={p.avatar} alt={p.name} className="size-full object-cover" />
+                    ) : (
+                      <span className="font-bold">{p.name.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                  {p.id === activeProfileId ? (
+                    <span className="text-xs font-bold text-primary">Activo</span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        switchProfile(p.id);
+                        window.location.reload();
+                      }}
+                      className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
+                    >
+                      Usar
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      const url = prompt("URL de avatar (png/jpg/webp/gif):", p.avatar);
+                      if (url !== null) updateProfile(p.id, { avatar: url.trim() });
+                      setProfilesOpen(false);
+                    }}
+                    className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
+                  >
+                    Avatar
+                  </button>
+                  {profiles.length > 1 && (
+                    <button
+                      onClick={() => {
+                        if (confirm(`¿Eliminar el perfil "${p.name}"?`)) {
+                          deleteProfile(p.id);
+                          window.location.reload();
+                        }
+                      }}
+                      className="rounded-md bg-destructive/20 px-3 py-1.5 text-sm font-semibold text-destructive hover:bg-destructive/30"
+                    >
+                      Eliminar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 space-y-2 border-t pt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nuevo perfil</p>
+              <input
+                value={newProfileName}
+                onChange={(e) => setNewProfileName(e.target.value)}
+                placeholder="Nombre del perfil"
+                className="w-full rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+              />
+              <input
+                value={newProfileAvatar}
+                onChange={(e) => setNewProfileAvatar(e.target.value)}
+                placeholder="URL de avatar (opcional)"
+                className="w-full rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+              />
+              <button
+                onClick={() => {
+                  if (!newProfileName.trim()) return;
+                  const p = createProfile(newProfileName, newProfileAvatar);
+                  switchProfile(p.id);
+                  window.location.reload();
+                }}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+              >
+                Crear y usar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {settingsOpen && (
         <div
           className="tv-modal fixed inset-0 z-50 grid place-items-center bg-scrim/70 p-3 sm:p-6"
@@ -606,6 +727,33 @@ export function TvApp() {
               />
             </div>
             {window.nofufa?.getKeys && <Accounts />}
+
+            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Tema y colores
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2 text-sm">
+              {(["dark", "light", "hc", "amoled"] as const).map((th) => (
+                <button
+                  key={th}
+                  onClick={() => actions.setSettings({ theme: th })}
+                  className={`rounded-full border px-4 py-2 font-semibold transition ${s.settings.theme === th ? "border-primary bg-primary text-primary-foreground" : "border-border/60 bg-card/70 text-foreground hover:bg-accent/60"}`}
+                >
+                  {th === "dark" ? "Oscuro" : th === "light" ? "Claro" : th === "hc" ? "Alto contraste" : "AMOLED"}
+                </button>
+              ))}
+            </div>
+            <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+              <span>Color principal</span>
+              <input
+                type="color"
+                value={s.settings.primaryColor || "#dc1e2d"}
+                onChange={(e) => actions.setSettings({ primaryColor: e.target.value })}
+                className="h-9 w-16 cursor-pointer rounded bg-secondary"
+              />
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              El color principal se aplica a botones, anillos y acentos. Los cambios se guardan por perfil.
+            </p>
 
             <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Mis datos

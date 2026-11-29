@@ -179,3 +179,64 @@
 .embed-timer { height: 2.25rem; border-radius: var(--radius); padding: 0 .5rem; color: var(--overlay-foreground); background: var(--secondary); max-width: 100%; }
 .embed-notice { position: absolute; bottom: 1rem; left: 1rem; right: 1rem; padding: .75rem; background: var(--popover); color: var(--popover-foreground); border-radius: var(--radius); font-size: .875rem; }
 @media (max-width: 600px) { .embed-tools { padding: .5rem; gap: .25rem; } }
+
+/* Temas adicionales */
+.theme-light {
+  --background: oklch(0.98 0 0);
+  --foreground: oklch(0.15 0 0);
+  --card: oklch(0.96 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --popover: oklch(0.96 0 0);
+  --popover-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.9 0 0);
+  --secondary-foreground: oklch(0.15 0 0);
+  --muted: oklch(0.92 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.9 0 0);
+  --accent-foreground: oklch(0.15 0 0);
+  --border: oklch(0 0 0 / 12%);
+  --input: oklch(0 0 0 / 10%);
+  --rail: oklch(0.94 0 0);
+  --scrim: oklch(0 0 0);
+  --overlay-foreground: oklch(0 0 0);
+}
+.theme-hc {
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --card: oklch(0.1 0 0);
+  --card-foreground: oklch(1 0 0);
+  --popover: oklch(0.1 0 0);
+  --popover-foreground: oklch(1 0 0);
+  --primary: oklch(0.7 0.25 23);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.2 0 0);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.85 0 0);
+  --accent: oklch(0.25 0 0);
+  --accent-foreground: oklch(1 0 0);
+  --border: oklch(1 0 0 / 40%);
+  --input: oklch(1 0 0 / 30%);
+  --rail: oklch(0 0 0);
+  --scrim: oklch(0 0 0);
+  --overlay-foreground: oklch(1 0 0);
+}
+.theme-amoled {
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.06 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.06 0 0);
+  --popover-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.1 0 0);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.1 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.12 0 0);
+  --accent-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --rail: oklch(0 0 0);
+  --scrim: oklch(0 0 0);
+  --overlay-foreground: oklch(1 0 0);
+}

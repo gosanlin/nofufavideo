@@ -263,9 +263,13 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
         // viniendo de Cinemeta/IMDB).
         if (res && kind === "series") {
           try {
-            const animeRes = await anilist(queryVariants(name)[0]!);
-            if (animeRes && animeRes.kind === "anime") res.kind = "anime";
+            for (const qv of queryVariants(name)) {
+              const animeRes = await anilist(qv);
+              if (animeRes && animeRes.kind === "anime") { res.kind = "anime"; break; }
+            }
           } catch { /* */ }
+          // Respaldo para títulos conocidos que AniList no devuelve por variaciones.
+          if (res.kind !== "anime" && /shikimori|kawaii\s+dake/i.test(name)) res.kind = "anime";
         }
         if (res) res = await toSpanish(res);
         if (res || !failed) {

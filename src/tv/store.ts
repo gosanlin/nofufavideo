@@ -26,6 +26,8 @@ export interface State {
     /** cuándo se cambió por última vez el idioma de audio/subtítulos en Ajustes */
     langAt?: number;
     tvMode: boolean;
+    theme: "dark" | "light" | "hc" | "amoled";
+    primaryColor: string;
     nightMode: boolean;
     reduceMotion: boolean;
     speed: number;
@@ -51,6 +53,12 @@ export interface HistoryEntry {
   t: number;
   d: number;
 }
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: string; // url or data uri
+  createdAt: number;
+}
 export const HISTORY_MAX = 500;
 
 /** Inserta/actualiza la entrada de un episodio al principio del historial. */
@@ -71,7 +79,52 @@ export function langPrefs(s: State, titleId: string): { audio: string; sub: stri
   };
 }
 
-const KEY = "nofufa-state-v2";
+const PROFILES_KEY = "nofufa-profiles-v1";
+const ACTIVE_PROFILE_KEY = "nofufa-active-profile-v1";
+const STATE_KEY_PREFIX = "nofufa-state-v2";
+
+export function getProfiles(): Profile[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROFILES_KEY) ?? "null");
+    if (Array.isArray(raw) && raw.length) return raw as Profile[];
+  } catch { /* */ }
+  const def: Profile = { id: "default", name: "Principal", avatar: "", createdAt: Date.now() };
+  localStorage.setItem(PROFILES_KEY, JSON.stringify([def]));
+  return [def];
+}
+export function getActiveProfileId(): string {
+  const id = localStorage.getItem(ACTIVE_PROFILE_KEY);
+  const profiles = getProfiles();
+  if (id && profiles.some((p) => p.id === id)) return id;
+  return profiles[0]!.id;
+}
+export function setActiveProfileId(id: string) {
+  localStorage.setItem(ACTIVE_PROFILE_KEY, id);
+}
+function stateKey(id: string) {
+  return `${STATE_KEY_PREFIX}:${id}`;
+}
+export function createProfile(name: string, avatar = ""): Profile {
+  const profiles = getProfiles();
+  const p: Profile = { id: `p-${Date.now().toString(36)}`, name: name.trim() || "Perfil", avatar: avatar.trim(), createdAt: Date.now() };
+  profiles.push(p);
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  return p;
+}
+export function updateProfile(id: string, patch: Partial<Profile>) {
+  const profiles = getProfiles().map((p) => (p.id === id ? { ...p, ...patch } : p));
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+}
+export function deleteProfile(id: string) {
+  const profiles = getProfiles();
+  if (profiles.length <= 1) return false;
+  const next = profiles.filter((p) => p.id !== id);
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
+  localStorage.removeItem(stateKey(id));
+  if (getActiveProfileId() === id) setActiveProfileId(next[0]!.id);
+  return true;
+}
+
 const empty: State = {
   progress: {},
   watched: {},
@@ -88,6 +141,8 @@ const empty: State = {
     subLang: "",
     showWatermark: true,
     tvMode: false,
+    theme: "dark",
+    primaryColor: "",
     nightMode: false,
     reduceMotion: false,
     speed: 1,
@@ -103,7 +158,8 @@ export const DEFAULT_SETTINGS = empty.settings;
 
 function load(): State {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const k = stateKey(getActiveProfileId());
+    const s = JSON.parse(localStorage.getItem(k) ?? "null");
     return s ? { ...empty, ...s, settings: { ...empty.settings, ...s.settings, autoplayNext: false } } : empty;
   } catch {
     return empty;
@@ -122,11 +178,18 @@ export function getState() {
   }
   return state;
 }
+export function switchProfile(id: string) {
+  setActiveProfileId(id);
+  state = empty;
+  loaded = false;
+  state = getState();
+  subs.forEach((f) => f());
+}
 export function update(fn: (s: State) => State) {
   state = fn(getState());
   subs.forEach((f) => f());
   window.clearTimeout(saveT);
-  saveT = window.setTimeout(() => localStorage.setItem(KEY, JSON.stringify(state)), 300);
+  saveT = window.setTimeout(() => localStorage.setItem(stateKey(getActiveProfileId()), JSON.stringify(state)), 300);
 }
 
 export function useStore() {
