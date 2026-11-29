@@ -264,7 +264,7 @@ export function Browse({
   onOpen,
   empty,
   toolbar,
-  pageSize = 24,
+  pageSize = titles.length || 24,
 }: {
   titles: Title[];
   heading: string;
