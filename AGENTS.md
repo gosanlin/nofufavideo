@@ -34,3 +34,6 @@ use the editor.
 - Automatic episode advancement stays disabled when loading or importing saved settings, because legacy preferences must not restore the removed feature.
 - Never ship an API key in the static build or the source archive; the LuluStream key lives only in the GitHub Actions secret or the visitor's own browser, because GitHub Pages output is public.
 - Language variants of one episode are grouped from title tags into Episode.dubs and chosen in the embed player, because LuluStream files carry a single audio track each.
+
+- src/tv/{anime,merge,pelisflix,verhora}.ts carry @ts-nocheck: imported as-is from v.stable and fail strict typings; remove once typed.
+- Mi lista lives in the header bookmark menu, not in the main nav, per user request.
