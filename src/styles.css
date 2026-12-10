@@ -240,3 +240,50 @@
   --scrim: oklch(0 0 0);
   --overlay-foreground: oklch(1 0 0);
 }
+
+/* ---------- transiciones fluidas ---------- */
+.page-enter { animation: page-in .45s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.tv-modal { animation: loading-fade .25s ease-out both; }
+.tv-modal > * { animation: modal-in .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+button, a { transition-property: color, background-color, border-color, box-shadow, transform, filter, opacity; transition-duration: .18s; transition-timing-function: ease; }
+
+/* ---------- pantalla de perfiles (estilo Netflix) ---------- */
+.profiles-screen { animation: profiles-in .4s ease-out both; }
+@keyframes profiles-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.profiles-pop { animation: pop-in .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(.94); } to { opacity: 1; transform: none; } }
+.profile-tile > div:first-child { transition: transform .25s ease, box-shadow .25s ease; }
+.profile-tile:hover > div:first-child, .profile-tile:focus-visible > div:first-child {
+  transform: scale(1.06); box-shadow: 0 0 0 3px var(--foreground), 0 16px 40px -14px var(--scrim);
+}
+.profile-tile:focus-visible { outline: none; }
+.profiles-outline {
+  border: 1px solid var(--muted-foreground); padding: .55rem 1.6rem; font-size: .95rem;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--muted-foreground);
+}
+.profiles-outline:hover { border-color: var(--foreground); color: var(--foreground); }
+
+/* ---------- botón marcapáginas Mi lista ---------- */
+.bookmark-btn {
+  position: relative; display: grid; place-items: center; width: 2.1rem; height: 2.6rem; margin-top: .4rem;
+  padding-bottom: .55rem; color: var(--primary-foreground);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 85%, white), var(--primary));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  filter: drop-shadow(0 4px 8px color-mix(in oklab, var(--scrim) 60%, transparent));
+  transform-origin: top center;
+}
+.bookmark-btn:hover { transform: translateY(2px) scaleY(1.06); filter: brightness(1.12) drop-shadow(0 6px 10px color-mix(in oklab, var(--primary) 45%, transparent)); }
+.bookmark-btn-active { transform: translateY(3px) scaleY(1.1); }
+.bookmark-count {
+  position: absolute; top: .1rem; right: -.1rem; min-width: 1rem; font-size: .6rem; font-weight: 800; line-height: 1rem;
+}
+.bookmark-btn .bookmark-count { position: static; display: none; }
+.list-menu { animation: menu-in .22s cubic-bezier(.2,.8,.2,1) both; transform-origin: top right; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+.list-menu-item { animation: pop-in .3s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
