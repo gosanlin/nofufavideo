@@ -37,6 +37,8 @@ type Page = "home" | "movie" | "series" | "anime" | "video" | "list" | "search" 
 interface View {
   page: Page;
   id?: string;
+  /** episodio concreto para enlaces profundos: t1e5 = temporada 1, episodio 5 */
+  ep?: string;
 }
 interface Playing {
   epId: string;
@@ -55,16 +57,27 @@ const NAV: [Page, string, typeof HomeIcon][] = [
 ];
 
 const PAGES: Page[] = ["home", "movie", "series", "anime", "video", "list", "search", "title", "history"];
-/** Ruta en la URL (#/series, #/title/abc) para que F5 mantenga la página en GitHub Pages. */
+
+/** Clave de episodio para la URL: t1e5 = temporada 1, episodio 5. */
+export const epKey = (e: { season: number; number: number }) => `t${e.season}e${e.number}`;
+export const parseEpKey = (k: string): { season: number; number: number } | null => {
+  const m = k.match(/^t(\d+)e(\d+)$/i);
+  return m ? { season: Number(m[1]), number: Number(m[2]) } : null;
+};
+
+/** Ruta en la URL (#/series, #/title/abc, #/title/abc/t1e5) para que F5 mantenga la página en GitHub Pages. */
 export function viewFromHash(h: string): View {
   const [p, ...rest] = h.replace(/^#\/?/, "").split("/");
   const page = PAGES.includes(p as Page) ? (p as Page) : "home";
-  const id = rest.length ? decodeURIComponent(rest.join("/")) : undefined;
+  const id = rest.length ? decodeURIComponent(rest[0]!) : undefined;
+  const ep = rest.length > 1 ? decodeURIComponent(rest[1]!) : undefined;
   if (page === "title" && !id) return { page: "home" };
-  return id ? { page, id } : { page };
+  return id ? (page === "title" && ep ? { page, id, ep } : { page, id }) : { page };
 }
 export const hashFromView = (v: View) =>
-  v.page === "home" ? "#/" : `#/${v.page}${v.id ? "/" + encodeURIComponent(v.id) : ""}`;
+  v.page === "home"
+    ? "#/"
+    : `#/${v.page}${v.id ? "/" + encodeURIComponent(v.id) : ""}${v.page === "title" && v.ep ? "/" + encodeURIComponent(v.ep) : ""}`;
 
 export function TvApp() {
   const s = useStore();
@@ -103,6 +116,7 @@ export function TvApp() {
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
   const cropImgRef = useRef<HTMLImageElement | null>(null);
+  const consumedDeepLink = useRef<string | null>(null);
   const profiles = getProfiles();
   const activeProfileId = getActiveProfileId();
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
@@ -127,6 +141,11 @@ export function TvApp() {
     const logoEl = document.querySelector(".app-logo") as HTMLElement | null;
     if (logoEl) logoEl.style.filter = `hue-rotate(${s.settings.logoHue || 0}deg) saturate(1.2)`;
   }, [s.settings.theme, s.settings.primaryColor, s.settings.customTheme, s.settings.logoHue]);
+
+  // Zoom de texto global: la interfaz usa rem, así que basta con cambiar el tamaño base.
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${Math.round(16 * (s.settings.fontScale || 1))}px`;
+  }, [s.settings.fontScale]);
 
   const main = useRef<HTMLDivElement>(null);
 
@@ -393,6 +412,22 @@ export function TvApp() {
   };
   const titleView =
     view.page === "title" ? byId.get(bySlug.get(view.id!) ?? view.id!) : undefined;
+
+  // Enlace profundo #/title/slug/t1e5: abre el episodio una sola vez y deja la URL del título.
+  useEffect(() => {
+    if (view.page !== "title" || !view.ep || !titleView) return;
+    const key = `${view.id}:${view.ep}`;
+    if (consumedDeepLink.current === key) return;
+    const target = parseEpKey(view.ep);
+    if (!target) return;
+    const ep = titleView.episodes.find(
+      (e) => e.season === target.season && e.number === target.number,
+    );
+    if (!ep) return;
+    consumedDeepLink.current = key;
+    startEp(ep, 0);
+    setView({ page: "title", id: view.id });
+  }, [view, titleView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="h-screen bg-background text-foreground">
@@ -929,6 +964,37 @@ export function TvApp() {
                 on={s.settings.reduceMotion}
                 set={(v) => actions.setSettings({ reduceMotion: v })}
               />
+              <div className="flex items-center justify-between gap-3">
+                <span>Tamaño de tarjetas</span>
+                <div className="flex gap-1">
+                  {([
+                    ["compact", "Compacta"],
+                    ["normal", "Normal"],
+                    ["large", "Grande"],
+                  ] as const).map(([d, label]) => (
+                    <button
+                      key={d}
+                      onClick={() => actions.setSettings({ density: d })}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${s.settings.density === d ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-accent"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex items-center justify-between gap-3">
+                <span>Tamaño del texto</span>
+                <input
+                  type="range"
+                  min={0.85}
+                  max={1.35}
+                  step={0.05}
+                  value={s.settings.fontScale}
+                  onChange={(e) => actions.setSettings({ fontScale: Number(e.target.value) })}
+                  className="w-40"
+                  aria-label="Tamaño del texto"
+                />
+              </label>
             </div>
             {window.nofufa?.getKeys && <Accounts />}
 

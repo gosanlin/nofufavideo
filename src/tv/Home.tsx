@@ -1,9 +1,9 @@
-import { franchiseKey } from "./franchise";
+import { franchiseKey, sortByRelease } from "./franchise";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Info, Play, Plus, Check, ChevronLeft, ChevronRight, Pause } from "lucide-react";
 import type { Episode, Kind, Title } from "./types";
 import { actions, useStore } from "./store";
-import { Art, Card, KIND_LABEL, PosterArt, PosterCard, Row, backdrop } from "./ui";
+import { Art, Card, DENSITY_GRID, KIND_LABEL, PosterArt, PosterCard, Row, backdrop } from "./ui";
 
 interface Props {
   titles: Title[];
@@ -66,7 +66,18 @@ export function Home({ titles, onOpen, onPlay }: Props) {
       arr.push(t);
       map.set(base, arr);
     }
-    return [...map.entries()].filter(([, v]) => v.length >= 2);
+    // Dentro de cada franquicia, de la película más vieja a la más nueva por fecha de estreno.
+    return [...map.entries()]
+      .filter(([, v]) => v.length >= 2)
+      .map(
+        ([name, items]) =>
+          [
+            name,
+            sortByRelease(items.map((t) => ({ t, title: t.meta?.title ?? t.name, year: t.meta?.year }))).map(
+              ({ t }) => t,
+            ),
+          ] as [string, Title[]],
+      );
   }, [titles]);
   const liked = titles.filter((t) => s.rating[t.id] === 1);
   const kinds: [Kind, string][] = [
@@ -293,6 +304,7 @@ export function Browse({
   pageSize?: number;
 }) {
   const [page, setPage] = useState(1);
+  const s = useStore();
   const sig = `${titles.length}:${titles[0]?.id ?? ""}:${titles[titles.length - 1]?.id ?? ""}`;
   useEffect(() => {
     setPage(1);
@@ -327,7 +339,7 @@ export function Browse({
           <p className="mb-3 text-sm text-muted-foreground">
             {titles.length} títulos · página {page} de {totalPages}
           </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:gap-x-4 [&>button]:w-full">
+          <div className={`grid ${DENSITY_GRID[s.settings.density ?? "normal"]} gap-x-3 gap-y-5 lg:gap-x-4 [&>button]:w-full`}>
             {pageItems.map((t) => (
               <PosterCard key={t.id} t={t} onOpen={() => onOpen(t)} />
             ))}

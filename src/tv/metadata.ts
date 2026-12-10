@@ -2,8 +2,9 @@
 import type { EpisodeMeta, Kind, Meta, MetaCandidate } from "./types";
 
 import { MIN_SCORE, fold, queryVariants, score, type Query } from "./match";
+import { youtubeId } from "./trailer";
 
-const CACHE_KEY = "nofufa-meta-v8"; // v8: Shikimori como anime
+const CACHE_KEY = "nofufa-meta-v9"; // v9: tráiler de YouTube
 const MISS_TTL = 2 * 24 * 3600_000; // los "no encontrado" se reintentan a los 2 días
 type Entry = { m: Meta | null; t: number };
 let disk: Record<string, Entry> = {};
@@ -11,6 +12,7 @@ try {
   localStorage.removeItem("nofufa-meta-v5");
   localStorage.removeItem("nofufa-meta-v6");
   localStorage.removeItem("nofufa-meta-v7");
+  localStorage.removeItem("nofufa-meta-v8");
   disk = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "{}");
 } catch {
   /* */
@@ -72,6 +74,12 @@ async function cinemetaDetail(kind: "series" | "movie", best: any): Promise<Meta
     poster: m.poster,
     background: m.background ?? `https://images.metahub.space/background/large/${id}/img`,
     logo: m.logo,
+    trailer:
+      youtubeId(m.trailer?.ytTrailerCode) ??
+      youtubeId(m.trailer?.url) ??
+      youtubeId(typeof m.trailer === "string" ? m.trailer : undefined) ??
+      youtubeId(m.trailers?.[0]?.ytTrailerCode) ??
+      youtubeId(m.trailers?.[0]?.url),
     episodes,
     source: "cinemeta",
     kind: kind === "movie" ? "movie" : "series",
@@ -94,7 +102,7 @@ async function anilist(q: Query): Promise<Meta | null> {
   return aniMeta(m);
 }
 
-const ANI_FIELDS = `id idMal title{romaji english native} synonyms description(asHtml:false) seasonYear genres averageScore format coverImage{extraLarge} bannerImage streamingEpisodes{title thumbnail} characters(perPage:4,sort:ROLE){nodes{name{full}}}`;
+const ANI_FIELDS = `id idMal title{romaji english native} synonyms description(asHtml:false) seasonYear genres averageScore format coverImage{extraLarge} bannerImage trailer{id site} streamingEpisodes{title thumbnail} characters(perPage:4,sort:ROLE){nodes{name{full}}}`;
 function aniMeta(m: any): Meta {
   const t = m.title.english ?? m.title.romaji;
   return {
@@ -106,6 +114,7 @@ function aniMeta(m: any): Meta {
     rating: m.averageScore ? (m.averageScore / 10).toFixed(1) : undefined,
     poster: m.coverImage?.extraLarge,
     background: m.bannerImage ?? m.coverImage?.extraLarge,
+    trailer: m.trailer?.site === "youtube" ? youtubeId(m.trailer.id) : undefined,
     episodes: (m.streamingEpisodes ?? []).map((e: any, i: number) => ({
       season: 1,
       episode: i + 1,
@@ -291,7 +300,7 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
 export function clearMetaCache() {
   disk = {};
   mem.clear();
-  for (const k of ["nofufa-meta-v3", "nofufa-meta-v4", "nofufa-meta-v5", "nofufa-meta-v6", "nofufa-meta-v7", CACHE_KEY]) localStorage.removeItem(k);
+  for (const k of ["nofufa-meta-v3", "nofufa-meta-v4", "nofufa-meta-v5", "nofufa-meta-v6", "nofufa-meta-v7", "nofufa-meta-v8", CACHE_KEY]) localStorage.removeItem(k);
 }
 
 /* ---------- "Corregir datos": varias opciones y búsqueda manual ---------- */

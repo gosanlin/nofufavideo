@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import type { Episode, Title } from "./types";
 import { cleanName } from "./library";
+import { useStore } from "./store";
 
 export const KIND_LABEL = {
   series: "Serie",
@@ -9,6 +10,34 @@ export const KIND_LABEL = {
   anime: "Anime",
   video: "Vídeo",
 } as const;
+
+export type Density = "compact" | "normal" | "large";
+
+/** Anchos de tarjeta según la densidad elegida en Ajustes. */
+export const CARD_WIDTH: Record<Density, string> = {
+  compact: "w-40 sm:w-52 lg:w-60",
+  normal: "w-52 sm:w-64 lg:w-72",
+  large: "w-64 sm:w-80 lg:w-96",
+};
+export const POSTER_WIDTH: Record<Density, string> = {
+  compact: "w-20 sm:w-24 lg:w-28",
+  normal: "w-28 sm:w-36 lg:w-44",
+  large: "w-36 sm:w-44 lg:w-56",
+};
+export const DENSITY_GRID: Record<Density, string> = {
+  compact:
+    "grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]",
+  normal:
+    "grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]",
+  large:
+    "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]",
+};
+
+/** Episodios vistos / total, para la insignia de progreso de las tarjetas. */
+function watchedCount(t: Title, watched: Record<string, boolean>) {
+  const total = t.episodes.length;
+  return { total, seen: total > 0 ? t.episodes.filter((e) => watched[e.id]).length : 0 };
+}
 
 export function poster(t: Title) {
   return t.meta?.poster ?? t.images?.poster ?? t.images?.folder ?? t.images?.cover;
@@ -245,8 +274,10 @@ export function Card({
   const bg = backdrop(t);
   const th = useThumb(bg ? undefined : thumbEp);
   const img = bg ?? th;
+  const s = useStore();
+  const { total, seen } = watchedCount(t, s.watched);
   return (
-    <div className="group/card relative w-52 shrink-0 sm:w-64 lg:w-72">
+    <div className={`group/card relative shrink-0 ${CARD_WIDTH[s.settings.density ?? "normal"]}`}>
       <button
         onClick={onOpen}
         className="card-frame block w-full overflow-hidden rounded-lg bg-card text-left outline-none ring-primary transition duration-200 focus-visible:ring-4 group-hover/card:scale-[1.04] group-hover/card:shadow-2xl"
@@ -254,7 +285,15 @@ export function Card({
         <div className="relative aspect-video">
           <Art src={img} alt={t.meta?.title ?? t.name} className="absolute inset-0 size-full" />
           <div className="bg-card-fade absolute inset-0 opacity-0 transition group-hover/card:opacity-100" />
-          <p className="absolute bottom-2 left-3 right-3 truncate text-sm font-bold opacity-0 transition group-hover/card:opacity-100">
+          {total > 1 && (
+            <span
+              className="absolute bottom-2 right-2 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-bold text-foreground"
+              title={`${seen} de ${total} episodios vistos`}
+            >
+              {seen}/{total}
+            </span>
+          )}
+          <p className="absolute bottom-2 left-3 right-14 truncate text-sm font-bold opacity-0 transition group-hover/card:opacity-100">
             {t.meta?.title ?? t.name}
           </p>
         </div>
@@ -293,10 +332,23 @@ export function PosterArt({ t, className = "" }: { t: Title; className?: string 
 
 /** Tarjeta vertical (póster). */
 export function PosterCard({ t, onOpen }: { t: Title; onOpen: () => void }) {
+  const s = useStore();
+  const { total, seen } = watchedCount(t, s.watched);
   return (
-    <button onClick={onOpen} className="group/card w-28 shrink-0 text-left outline-none sm:w-36 lg:w-44">
+    <button
+      onClick={onOpen}
+      className={`group/card shrink-0 text-left outline-none ${POSTER_WIDTH[s.settings.density ?? "normal"]}`}
+    >
       <div className="card-frame relative aspect-[2/3] overflow-hidden rounded-lg bg-card ring-primary transition duration-200 group-hover/card:scale-[1.04] group-focus-visible/card:ring-4">
         <PosterArt t={t} className="absolute inset-0 size-full" />
+        {total > 1 && (
+          <span
+            className="absolute bottom-1.5 right-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-bold text-foreground"
+            title={`${seen} de ${total} episodios vistos`}
+          >
+            {seen}/{total}
+          </span>
+        )}
       </div>
       <p className="mt-2 truncate text-xs font-semibold sm:text-sm">{t.meta?.title ?? t.name}</p>
       <p className="truncate text-xs text-muted-foreground">

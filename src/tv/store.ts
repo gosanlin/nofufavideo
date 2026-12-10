@@ -32,6 +32,10 @@ export interface State {
     customTheme: Record<string, string>;
     nightMode: boolean;
     reduceMotion: boolean;
+    /** tamaño de las tarjetas del catálogo */
+    density: "compact" | "normal" | "large";
+    /** escala del texto de toda la interfaz (1 = normal) */
+    fontScale: number;
     speed: number;
     /** no guardar progreso ni historial */
     pauseHistory: boolean;
@@ -149,6 +153,8 @@ const empty: State = {
     customTheme: {},
     nightMode: false,
     reduceMotion: false,
+    density: "normal",
+    fontScale: 1,
     speed: 1,
     pauseHistory: false,
     showContinue: true,

@@ -16,6 +16,8 @@ export interface Meta {
   poster?: string | undefined;
   background?: string | undefined;
   logo?: string | undefined;
+  /** id de YouTube del tráiler (opcional) */
+  trailer?: string | undefined;
   genres: string[];
   cast?: string[] | undefined;
   runtime?: string | undefined;

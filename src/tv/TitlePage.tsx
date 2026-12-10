@@ -22,6 +22,7 @@ import { episodeMeta, episodeTitle, epNum, seasonLabel, seasonsOf } from "./libr
 import { actions, useStore } from "./store";
 import { sortDubs } from "./dubs";
 import { Art, KIND_LABEL, Progress, backdrop, useThumb } from "./ui";
+import { trailerEmbed, youtubeId } from "./trailer";
 import { fmt } from "./Player";
 
 interface Props {
@@ -67,7 +68,7 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
     return firstUnwatched ?? t.episodes[0]!;
   }, [t, s.progress, s.watched]);
   const [season, setSeason] = useState(resumeEp.season);
-  const [tab, setTab] = useState<"episodes" | "details">(
+  const [tab, setTab] = useState<"episodes" | "details" | "trailer">(
     t.episodes.length > 1 ? "episodes" : "details",
   );
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -78,6 +79,7 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
   }, [t.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const m = t.meta;
+  const trailerId = youtubeId(m?.trailer);
   const inList = s.watchlist.includes(t.id);
   const eps = t.episodes.filter((e) => e.season === season);
   const prog = s.progress[resumeEp.id];
@@ -265,6 +267,11 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
           <Tab on={tab === "details"} onClick={() => setTab("details")}>
             Detalles
           </Tab>
+          {trailerId && (
+            <Tab on={tab === "trailer"} onClick={() => setTab("trailer")}>
+              Tráiler
+            </Tab>
+          )}
         </div>
 
         {tab === "episodes" && !isMovie && (
@@ -309,6 +316,20 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
               </div>
             )}
           </>
+        )}
+        {tab === "trailer" && trailerId && (
+          <div className="py-8">
+            <div className="aspect-video w-full max-w-4xl overflow-hidden rounded-lg bg-card">
+              <iframe
+                src={trailerEmbed(trailerId)}
+                title={`Tráiler de ${m?.title ?? t.name}`}
+                className="size-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+          </div>
         )}
         {tab === "details" && (
           <dl className="grid max-w-3xl grid-cols-[10rem_1fr] gap-x-6 gap-y-4 py-8 text-sm">
