@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LULU_API_KEY: ${{ secrets.LULU_API_KEY }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +28,19 @@ jobs:
         if: ${{ env.LULU_API_KEY != '' }}
         continue-on-error: true
         run: node scripts/update-videos.mjs
+      # Guarda los tráilers ya descargados entre ejecuciones (se van completando poco a poco).
+      - uses: actions/cache@v4
+        if: ${{ env.TMDB_API_KEY != '' }}
+        with:
+          path: public/trailers.json
+          key: trailers-${{ github.run_id }}
+          restore-keys: trailers-
+      - name: Descargar tráilers de TMDB
+        if: ${{ env.TMDB_API_KEY != '' }}
+        continue-on-error: true
+        env:
+          TRAILERS_MAX: "40"
+        run: node scripts/update-trailers.mjs
       - run: bun run build:pages
       - run: touch dist/.nojekyll
       - uses: actions/configure-pages@v5

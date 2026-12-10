@@ -12,3 +12,7 @@ export function youtubeId(value: unknown): string | undefined {
 
 /** URL del embed del tráiler (sin cookies de YouTube hasta reproducir). */
 export const trailerEmbed = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?rel=0`;
+
+/** Embed del tráiler para el destacado: autoplay silenciado, en bucle y sin controles (se controla desde la app). */
+export const trailerHeroEmbed = (id: string) =>
+  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&modestbranding=1&rel=0&enablejsapi=1&playsinline=1&iv_load_policy=3&disablekb=1`;

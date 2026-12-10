@@ -995,6 +995,19 @@ export function TvApp() {
                   aria-label="Tamaño del texto"
                 />
               </label>
+              <label className="flex flex-col gap-1">
+                <span>Clave de TMDB (opcional, más tráilers por temporada)</span>
+                <input
+                  type="password"
+                  value={s.settings.tmdbKey}
+                  onChange={(e) => actions.setSettings({ tmdbKey: e.target.value })}
+                  placeholder="API key de themoviedb.org"
+                  className="w-full rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+                />
+                <span className="text-xs text-muted-foreground">
+                  Se guarda solo en este navegador y nunca se incluye en la web publicada.
+                </span>
+              </label>
             </div>
             {window.nofufa?.getKeys && <Accounts />}
 

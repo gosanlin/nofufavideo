@@ -1,9 +1,11 @@
 import { franchiseKey, sortByRelease } from "./franchise";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Info, Play, Plus, Check, ChevronLeft, ChevronRight, Pause } from "lucide-react";
+import { Info, Play, Plus, Check, ChevronLeft, ChevronRight, Pause, Volume2, VolumeX } from "lucide-react";
 import type { Episode, Kind, Title } from "./types";
 import { actions, useStore } from "./store";
 import { Art, Card, DENSITY_GRID, KIND_LABEL, PosterArt, PosterCard, Row, backdrop } from "./ui";
+import { resolveTrailer, useTmdbTrailer, useTrailerIndex } from "./trailers";
+import { trailerHeroEmbed } from "./trailer";
 
 interface Props {
   titles: Title[];
@@ -33,10 +35,17 @@ export function Home({ titles, onOpen, onPlay }: Props) {
       .map(([id, v]) => ({ title: byId.get(id)!, ...v }));
   }, [s.progress, s.hiddenContinue, s.settings.continueLimit, byId]);
 
+  const trailerIndex = useTrailerIndex();
+  const trailerOf = (t: Title, season?: number) =>
+    resolveTrailer(trailerIndex, [t.meta?.title, t.name], season, t.meta?.trailer);
+  // El destacado rota primero por títulos con tráiler (para mostrarlo en vez del fondo).
   const featured = useMemo(() => {
+    const withTrailer = titles.filter((t) => trailerOf(t, t.kind === "series" ? 1 : undefined));
     const withArt = titles.filter((t) => backdrop(t));
-    return (withArt.length ? withArt : titles).slice(0, 6);
-  }, [titles]);
+    const pool = withTrailer.length ? withTrailer : withArt.length ? withArt : titles;
+    return pool.slice(0, 6);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titles, trailerIndex]);
   const [hi, setHi] = useState(0);
   const [paused, setPaused] = useState(false);
   const [tick, setTick] = useState(0); // reinicia la barra al cambiar manualmente
@@ -51,9 +60,52 @@ export function Home({ titles, onOpen, onPlay }: Props) {
     const i = setTimeout(() => setHi((h) => (h + 1) % n), DURATION);
     return () => clearTimeout(i);
   }, [paused, hi, tick, n, featured.length, s.settings.reduceMotion]);
+  // al cambiar el catálogo (o cargar los tráilers) el índice puede quedar fuera de rango
+  useEffect(() => {
+    if (hi >= featured.length) setHi(0);
+  }, [hi, featured.length]);
   // arrastrar / deslizar el destacado
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
   const hero = featured[hi % Math.max(1, featured.length)];
+
+  /* ---------- tráiler del destacado con mute / volumen ---------- */
+  const heroTmdbTrailer = useTmdbTrailer(
+    [hero?.meta?.title, hero?.name],
+    hero && hero.kind === "series" ? 1 : undefined,
+    s.settings.tmdbKey,
+  );
+  const heroTrailer = hero
+    ? (trailerOf(hero, hero.kind === "series" ? 1 : undefined) ?? heroTmdbTrailer)
+    : undefined;
+  const heroFrame = useRef<HTMLIFrameElement>(null);
+  const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(60);
+  useEffect(() => {
+    setMuted(true);
+  }, [heroTrailer]);
+  const sendToPlayer = (func: string, args: (string | number)[] = []) => {
+    heroFrame.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args }),
+      "*",
+    );
+  };
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    sendToPlayer(next ? "mute" : "unMute");
+    if (!next) sendToPlayer("setVolume", [volume]);
+  };
+  const changeVolume = (v: number) => {
+    setVolume(v);
+    setMuted(v === 0);
+    sendToPlayer("setVolume", [v]);
+    sendToPlayer(v === 0 ? "mute" : "unMute");
+  };
+  const heroSrc =
+    heroTrailer && !s.settings.reduceMotion
+      ? trailerHeroEmbed(heroTrailer) +
+        (typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : "")
+      : undefined;
 
   const list = s.watchlist.map((id) => byId.get(id)).filter(Boolean) as Title[];
   const recent = [...titles].sort((a, b) => b.added - a.added).slice(0, 20);
@@ -112,7 +164,25 @@ export function Home({ titles, onOpen, onPlay }: Props) {
                 key={t.id}
                 className={`absolute inset-0 transition-all duration-1000 ${i === hi ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}
               >
-                <Art src={backdrop(t)} alt={t.name} className="pointer-events-none size-full object-top" bare />
+                {i === hi && heroSrc ? (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <iframe
+                      ref={heroFrame}
+                      key={`${t.id}-${heroSrc}`}
+                      src={heroSrc}
+                      title={`Tráiler de ${t.meta?.title ?? t.name}`}
+                      onLoad={() => {
+                        sendToPlayer("setVolume", [volume]);
+                        sendToPlayer(muted ? "mute" : "unMute");
+                      }}
+                      className="absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-[177.78vh] min-w-full -translate-x-1/2 -translate-y-1/2 border-0"
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                  </div>
+                ) : (
+                  <Art src={backdrop(t)} alt={t.name} className="pointer-events-none size-full object-top" bare />
+                )}
               </div>
             ))}
             <div className="bg-hero-fade absolute inset-0" />
@@ -159,6 +229,27 @@ export function Home({ titles, onOpen, onPlay }: Props) {
                   <Plus className="size-5" />
                 )}
               </button>
+              {heroSrc && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={toggleMute}
+                    aria-label={muted ? "Activar sonido del tráiler" : "Silenciar tráiler"}
+                    title={muted ? "Activar sonido" : "Silenciar"}
+                    className="btn-round"
+                  >
+                    {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={volume}
+                    onChange={(e) => changeVolume(Number(e.target.value))}
+                    aria-label="Volumen del tráiler"
+                    className="range-tv w-24"
+                  />
+                </div>
+              )}
             </div>
           </div>
           {featured.length > 1 && (

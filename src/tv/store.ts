@@ -36,6 +36,8 @@ export interface State {
     density: "compact" | "normal" | "large";
     /** escala del texto de toda la interfaz (1 = normal) */
     fontScale: number;
+    /** clave opcional de TMDB para completar tráilers (solo en este navegador) */
+    tmdbKey: string;
     speed: number;
     /** no guardar progreso ni historial */
     pauseHistory: boolean;
@@ -155,6 +157,7 @@ const empty: State = {
     reduceMotion: false,
     density: "normal",
     fontScale: 1,
+    tmdbKey: "",
     speed: 1,
     pauseHistory: false,
     showContinue: true,
@@ -289,12 +292,24 @@ export const actions = {
     }),
   resetSettings: () => update((s) => ({ ...s, settings: { ...empty.settings, langAt: Date.now() } })),
   clearWatchlist: () => update((s) => ({ ...s, watchlist: [], rating: {} })),
-  exportData: () => JSON.stringify({ app: "nofufa", v: 2, state: getState() }, null, 2),
+  // La clave de TMDB no se incluye en la copia de seguridad.
+  exportData: () =>
+    JSON.stringify(
+      { app: "nofufa", v: 2, state: { ...getState(), settings: { ...getState().settings, tmdbKey: "" } } },
+      null,
+      2,
+    ),
   importData: (json: string) => {
     const o = JSON.parse(json);
     const st = o?.state ?? o;
     if (!st || typeof st !== "object" || !("settings" in st)) throw new Error("Archivo no válido");
-    update(() => ({ ...empty, ...st, settings: { ...empty.settings, ...st.settings, autoplayNext: false } }));
+    // conserva la clave de TMDB de este navegador (no viaja en las copias)
+    const tmdbKey = getState().settings.tmdbKey;
+    update(() => ({
+      ...empty,
+      ...st,
+      settings: { ...empty.settings, ...st.settings, autoplayNext: false, tmdbKey },
+    }));
   },
 };
 

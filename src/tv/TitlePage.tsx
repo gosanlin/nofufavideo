@@ -23,6 +23,7 @@ import { actions, useStore } from "./store";
 import { sortDubs } from "./dubs";
 import { Art, KIND_LABEL, Progress, backdrop, useThumb } from "./ui";
 import { trailerEmbed, youtubeId } from "./trailer";
+import { resolveSeasonTrailer, useTmdbTrailer, useTrailerIndex } from "./trailers";
 import { fmt } from "./Player";
 
 interface Props {
@@ -79,7 +80,17 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
   }, [t.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const m = t.meta;
-  const trailerId = youtubeId(m?.trailer);
+  const trailerIndex = useTrailerIndex();
+  const metaTrailerId = youtubeId(m?.trailer);
+  const seasonTrailer = resolveSeasonTrailer(trailerIndex, [m?.title, t.name], season);
+  // Si trailers.json no tiene la temporada, se pide a TMDB con la clave opcional del navegador.
+  const tmdbTrailer = useTmdbTrailer([m?.title, t.name], season, s.settings.tmdbKey);
+  // El tráiler de la metadata es general de la serie: solo vale para la temporada 1
+  // (o títulos de un único vídeo); las demás temporadas exigen su propio tráiler.
+  const ownTrailer = seasonTrailer ?? tmdbTrailer;
+  const seasonTrailerId =
+    ownTrailer ?? (season === 1 || t.episodes.length === 1 ? metaTrailerId : undefined);
+  const hasSeasonTrailer = !!ownTrailer;
   const inList = s.watchlist.includes(t.id);
   const eps = t.episodes.filter((e) => e.season === season);
   const prog = s.progress[resumeEp.id];
@@ -267,7 +278,7 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
           <Tab on={tab === "details"} onClick={() => setTab("details")}>
             Detalles
           </Tab>
-          {trailerId && (
+          {seasonTrailerId && (
             <Tab on={tab === "trailer"} onClick={() => setTab("trailer")}>
               Tráiler
             </Tab>
@@ -317,11 +328,11 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
             )}
           </>
         )}
-        {tab === "trailer" && trailerId && (
+        {tab === "trailer" && seasonTrailerId && (
           <div className="py-8">
             <div className="aspect-video w-full max-w-4xl overflow-hidden rounded-lg bg-card">
               <iframe
-                src={trailerEmbed(trailerId)}
+                src={trailerEmbed(seasonTrailerId)}
                 title={`Tráiler de ${m?.title ?? t.name}`}
                 className="size-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -331,7 +342,8 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
             </div>
             {!isMovie && (
               <p className="mt-3 text-sm text-muted-foreground">
-                Tráiler de la serie.{" "}
+                {hasSeasonTrailer ? `Tráiler de la temporada ${season}.` : "Tráiler de la serie."}{" "}
+                {!hasSeasonTrailer && (
                 <a
                   href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${m?.title ?? t.name} temporada ${season} tráiler`)}`}
                   target="_blank"
@@ -340,6 +352,7 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
                 >
                   Buscar tráiler de la temporada {season} en YouTube
                 </a>
+                )}
               </p>
             )}
           </div>
