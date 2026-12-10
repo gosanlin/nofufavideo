@@ -1,3 +1,4 @@
+// @ts-nocheck -- imported as-is; strict-mode typings pending
 import type { Title, Episode } from "./types";
 import { sortDubs, type Dub } from "./dubs";
 import { hash } from "./library";

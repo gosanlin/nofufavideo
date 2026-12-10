@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, RefreshCw, Search, Settings, X, ChevronDown, ArrowLeft, Trash2, FolderPlus, Home as HomeIcon, Film, Tv, Sparkles, Bookmark, History as HistoryIcon, Download, Upload, RotateCcw } from "lucide-react";
+import { FolderOpen, RefreshCw, Search, Settings, X, ChevronDown, ArrowLeft, Trash2, FolderPlus, Home as HomeIcon, Film, Tv, Sparkles, Bookmark, Plus, Pencil, History as HistoryIcon, Download, Upload, RotateCcw } from "lucide-react";
 import type { Episode, Keys, Meta, Title } from "./types";
 import { demoTitles, shuffleQueue, slugMap, titlesFromRoots } from "./library";
 import {
@@ -52,7 +52,6 @@ const NAV: [Page, string, typeof HomeIcon][] = [
   ["movie", "Películas", Film],
   ["series", "Series", Tv],
   ["anime", "Anime", Sparkles],
-  ["list", "Mi lista", Bookmark],
 ];
 
 const PAGES: Page[] = ["home", "movie", "series", "anime", "video", "list", "search", "title", "history"];
@@ -93,6 +92,9 @@ export function TvApp() {
   const [playHidden, setPlayHidden] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
+  const [manageProfiles, setManageProfiles] = useState(false);
+  const [addingProfile, setAddingProfile] = useState(false);
+  const [listMenuOpen, setListMenuOpen] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
   const [newProfileAvatar, setNewProfileAvatar] = useState("");
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -458,6 +460,53 @@ export function TvApp() {
               <Search className="size-5" />
             </button>
           )}
+          <div className="relative shrink-0">
+            <button
+              onClick={() => setListMenuOpen((o) => !o)}
+              aria-label="Mi lista"
+              title="Mi lista"
+              className={`bookmark-btn ${view.page === "list" || listMenuOpen ? "bookmark-btn-active" : ""}`}
+            >
+              <Bookmark className="size-4" fill={s.watchlist.length ? "currentColor" : "none"} />
+              {s.watchlist.length > 0 && <span className="bookmark-count">{s.watchlist.length}</span>}
+            </button>
+            {listMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setListMenuOpen(false)} />
+                <div className="list-menu absolute right-0 top-12 z-50 w-72 overflow-hidden rounded-lg border border-border/60 bg-popover text-popover-foreground shadow-2xl">
+                  <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+                    <Bookmark className="size-4 text-primary" fill="currentColor" />
+                    <span className="font-bold">Mi lista</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{s.watchlist.length}</span>
+                  </div>
+                  <ul className="max-h-80 overflow-y-auto py-1">
+                    {filtered("list").slice(0, 8).map((t, i) => (
+                      <li key={t.id} className="list-menu-item" style={{ animationDelay: `${i * 35}ms` }}>
+                        <button
+                          onClick={() => { setListMenuOpen(false); open(t); }}
+                          className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-accent/60"
+                        >
+                          <div className="h-12 w-8 shrink-0 overflow-hidden rounded bg-card">
+                            {(t.images?.poster ?? t.meta?.poster) && <img src={t.images?.poster ?? t.meta?.poster} alt="" className="size-full object-cover" />}
+                          </div>
+                          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t.meta?.title ?? t.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {s.watchlist.length === 0 && (
+                      <li className="px-4 py-6 text-center text-sm text-muted-foreground">Añade títulos con el botón + para verlos aquí.</li>
+                    )}
+                  </ul>
+                  <button
+                    onClick={() => { setListMenuOpen(false); go({ page: "list" }); }}
+                    className="w-full border-t border-border/60 px-4 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-accent/60"
+                  >
+                    Ver toda la lista
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
           <button
             onClick={() => setProfilesOpen(true)}
             aria-label="Perfiles"
@@ -498,6 +547,7 @@ export function TvApp() {
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 40)}
         className="h-full overflow-y-auto overflow-x-hidden"
       >
+        <div key={view.page + (view.id ?? "")} className="page-enter">
         {view.page === "home" && (
           <Home
             titles={shown}
@@ -544,6 +594,7 @@ export function TvApp() {
             }
           />
         )}
+        </div>
       </div>
 
 
@@ -641,132 +692,141 @@ export function TvApp() {
         </div>
       )}
       {profilesOpen && (
-        <div
-          className="tv-modal fixed inset-0 z-50 grid place-items-center bg-scrim/70 p-3 sm:p-6"
-          onClick={() => setProfilesOpen(false)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-popover p-5 sm:p-6 text-popover-foreground shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-bold">Perfiles</h2>
-              <button onClick={() => setProfilesOpen(false)} aria-label="Cerrar">
-                <X className="size-5" />
-              </button>
+        <div className="profiles-screen fixed inset-0 z-50 overflow-y-auto bg-background">
+          <div className="flex h-16 items-center justify-between px-4 sm:h-20 sm:px-10">
+            <div className="flex items-center gap-2">
+              <img src={logo} alt="" className="size-8 rounded-full sm:size-10" style={{ filter: `hue-rotate(${s.settings.logoHue || 0}deg) saturate(1.2)` }} />
+              <span className="text-lg font-extrabold tracking-tight sm:text-2xl">
+                Nofufa<span className="text-primary"> Video</span>
+              </span>
             </div>
-            <ul className="space-y-2">
-              {profiles.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 rounded-lg bg-secondary/60 px-3 py-2">
-                  <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-card">
-                    {p.avatar ? (
-                      <img src={p.avatar} alt={p.name} className="size-full object-cover" />
-                    ) : (
-                      <span className="font-bold">{p.name.charAt(0).toUpperCase()}</span>
-                    )}
-                  </div>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                  {p.id === activeProfileId ? (
-                    <span className="text-xs font-bold text-primary">Activo</span>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        switchProfile(p.id);
-                        window.location.reload();
-                      }}
-                      className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
-                    >
-                      Usar
-                    </button>
-                  )}
+            <button onClick={() => { setProfilesOpen(false); setManageProfiles(false); setAddingProfile(false); }} aria-label="Cerrar" className="grid size-10 place-items-center rounded-full transition-colors hover:bg-foreground/10">
+              <X className="size-6" />
+            </button>
+          </div>
+          <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-5xl flex-col items-center justify-center px-4 pb-16">
+            {addingProfile ? (
+              <div className="profiles-pop w-full max-w-md space-y-3">
+                <h1 className="text-3xl font-medium sm:text-5xl">Añadir perfil</h1>
+                <p className="text-muted-foreground">Crea un perfil para otra persona que vea Nofufa Video.</p>
+                <input value={newProfileName} onChange={(e) => setNewProfileName(e.target.value)} placeholder="Nombre del perfil" autoFocus
+                  className="w-full rounded bg-secondary px-3 py-3 outline-none transition-shadow focus:ring-2 focus:ring-primary" />
+                <input value={newProfileAvatar} onChange={(e) => setNewProfileAvatar(e.target.value)} placeholder="URL de avatar (opcional)"
+                  className="w-full rounded bg-secondary px-3 py-3 outline-none transition-shadow focus:ring-2 focus:ring-primary" />
+                <div className="flex gap-3 pt-3">
                   <button
                     onClick={() => {
-                      if (!p.avatar) return;
-                      setCropProfileId(p.id);
-                      setCropSrc(p.avatar);
-                      setCropZoom(1);
-                      setCropX(0);
-                      setCropY(0);
-                      setProfilesOpen(false);
+                      if (!newProfileName.trim()) return;
+                      const p = createProfile(newProfileName, newProfileAvatar);
+                      switchProfile(p.id);
+                      window.location.reload();
                     }}
-                    className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
-                    disabled={!p.avatar}
+                    className="bg-foreground px-6 py-2 font-semibold uppercase tracking-wider text-background transition-colors hover:bg-primary hover:text-primary-foreground"
                   >
-                    Recortar
+                    Crear y usar
                   </button>
-                  <button
-                    onClick={() => {
-                      const input = document.createElement("input");
-                      input.type = "file";
-                      input.accept = "image/*";
-                      input.onchange = () => {
-                        const file = input.files?.[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          const data = String(reader.result || "");
-                          if (file.type === "image/gif") {
-                            updateProfile(p.id, { avatar: data });
-                            window.location.reload();
-                          } else {
-                            setCropProfileId(p.id);
-                            setCropSrc(data);
-                            setCropZoom(1);
-                            setCropX(0);
-                            setCropY(0);
-                            setProfilesOpen(false);
-                          }
-                        };
-                        reader.readAsDataURL(file);
-                      };
-                      input.click();
-                    }}
-                    className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent"
-                  >
-                    Avatar
-                  </button>
-                  {profiles.length > 1 && (
-                    <button
-                      onClick={() => {
-                        if (confirm(`¿Eliminar el perfil "${p.name}"?`)) {
-                          deleteProfile(p.id);
-                          window.location.reload();
-                        }
-                      }}
-                      className="rounded-md bg-destructive/20 px-3 py-1.5 text-sm font-semibold text-destructive hover:bg-destructive/30"
-                    >
-                      Eliminar
-                    </button>
+                  <button onClick={() => setAddingProfile(false)} className="profiles-outline">Cancelar</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h1 className="profiles-pop text-center text-3xl font-medium sm:text-5xl">
+                  {manageProfiles ? "Administrar perfiles:" : "¿Quién está viendo?"}
+                </h1>
+                <ul className="mt-8 flex flex-wrap justify-center gap-4 sm:mt-10 sm:gap-7">
+                  {profiles.map((p, i) => (
+                    <li key={p.id} className="profiles-pop w-24 sm:w-36" style={{ animationDelay: `${i * 60}ms` }}>
+                      <button
+                        onClick={() => {
+                          if (manageProfiles) return;
+                          if (p.id === activeProfileId) setProfilesOpen(false);
+                          else { switchProfile(p.id); window.location.reload(); }
+                        }}
+                        className="profile-tile group w-full"
+                        aria-label={`Perfil ${p.name}`}
+                      >
+                        <div className={`relative grid aspect-square w-full place-items-center overflow-hidden rounded-md bg-card ${p.id === activeProfileId ? "ring-2 ring-primary/70" : ""}`}>
+                          {p.avatar ? (
+                            <img src={p.avatar} alt={p.name} className="size-full object-cover" />
+                          ) : (
+                            <span className="text-4xl font-bold sm:text-6xl">{p.name.charAt(0).toUpperCase()}</span>
+                          )}
+                          {manageProfiles && <div className="absolute inset-0 grid place-items-center bg-scrim/50"><Pencil className="size-7" /></div>}
+                        </div>
+                        <span className="mt-2 block truncate text-center text-sm text-muted-foreground transition-colors group-hover:text-foreground sm:text-lg">{p.name}</span>
+                      </button>
+                      {manageProfiles && (
+                        <div className="profiles-pop mt-2 flex flex-col gap-1 text-xs">
+                          <button
+                            disabled={!p.avatar}
+                            onClick={() => {
+                              if (!p.avatar) return;
+                              setCropProfileId(p.id); setCropSrc(p.avatar); setCropZoom(1); setCropX(0); setCropY(0);
+                              setProfilesOpen(false);
+                            }}
+                            className="rounded bg-secondary px-2 py-1 font-semibold transition-colors hover:bg-accent disabled:opacity-40"
+                          >
+                            Recortar
+                          </button>
+                          <button
+                            onClick={() => {
+                              const input = document.createElement("input");
+                              input.type = "file";
+                              input.accept = "image/*";
+                              input.onchange = () => {
+                                const file = input.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  const data = String(reader.result || "");
+                                  if (file.type === "image/gif") {
+                                    updateProfile(p.id, { avatar: data });
+                                    window.location.reload();
+                                  } else {
+                                    setCropProfileId(p.id); setCropSrc(data); setCropZoom(1); setCropX(0); setCropY(0);
+                                    setProfilesOpen(false);
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              };
+                              input.click();
+                            }}
+                            className="rounded bg-secondary px-2 py-1 font-semibold transition-colors hover:bg-accent"
+                          >
+                            Avatar
+                          </button>
+                          {profiles.length > 1 && (
+                            <button
+                              onClick={() => {
+                                if (confirm(`¿Eliminar el perfil "${p.name}"?`)) { deleteProfile(p.id); window.location.reload(); }
+                              }}
+                              className="rounded bg-destructive/20 px-2 py-1 font-semibold text-destructive transition-colors hover:bg-destructive/30"
+                            >
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                  {!manageProfiles && (
+                    <li className="profiles-pop w-24 sm:w-36" style={{ animationDelay: `${profiles.length * 60}ms` }}>
+                      <button onClick={() => { setNewProfileName(""); setNewProfileAvatar(""); setAddingProfile(true); }} className="profile-tile group w-full" aria-label="Añadir perfil">
+                        <div className="grid aspect-square w-full place-items-center rounded-md">
+                          <span className="grid size-14 place-items-center rounded-full bg-muted-foreground/80 text-background transition-colors group-hover:bg-foreground sm:size-20">
+                            <Plus className="size-9 sm:size-12" strokeWidth={2.5} />
+                          </span>
+                        </div>
+                        <span className="mt-2 block text-center text-sm text-muted-foreground transition-colors group-hover:text-foreground sm:text-lg">Añadir perfil</span>
+                      </button>
+                    </li>
                   )}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 space-y-2 border-t pt-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nuevo perfil</p>
-              <input
-                value={newProfileName}
-                onChange={(e) => setNewProfileName(e.target.value)}
-                placeholder="Nombre del perfil"
-                className="w-full rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
-              />
-              <input
-                value={newProfileAvatar}
-                onChange={(e) => setNewProfileAvatar(e.target.value)}
-                placeholder="URL de avatar (opcional)"
-                className="w-full rounded bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
-              />
-              <button
-                onClick={() => {
-                  if (!newProfileName.trim()) return;
-                  const p = createProfile(newProfileName, newProfileAvatar);
-                  switchProfile(p.id);
-                  window.location.reload();
-                }}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-              >
-                Crear y usar
-              </button>
-            </div>
+                </ul>
+                <button onClick={() => setManageProfiles((m) => !m)} className="profiles-outline profiles-pop mt-10 sm:mt-14">
+                  {manageProfiles ? "Listo" : "Administrar perfiles"}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

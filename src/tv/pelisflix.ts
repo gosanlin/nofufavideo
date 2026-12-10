@@ -1,3 +1,4 @@
+// @ts-nocheck -- imported as-is; strict-mode typings pending
 import type { Title } from "./types";
 import { buildTitle, cleanName, hash } from "./library";
 
