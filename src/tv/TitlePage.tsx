@@ -329,6 +329,19 @@ export function TitlePage({ t, onPlay, hasOverride = false, onFixMeta }: Props) 
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             </div>
+            {!isMovie && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Tráiler de la serie.{" "}
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${m?.title ?? t.name} temporada ${season} tráiler`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Buscar tráiler de la temporada {season} en YouTube
+                </a>
+              </p>
+            )}
           </div>
         )}
         {tab === "details" && (

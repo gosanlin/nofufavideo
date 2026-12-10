@@ -4,7 +4,7 @@ import type { EpisodeMeta, Kind, Meta, MetaCandidate } from "./types";
 import { MIN_SCORE, fold, queryVariants, score, type Query } from "./match";
 import { youtubeId } from "./trailer";
 
-const CACHE_KEY = "nofufa-meta-v9"; // v9: tráiler de YouTube
+const CACHE_KEY = "nofufa-meta-v10"; // v10: tráiler real de Cinemeta (trailers[].source)
 const MISS_TTL = 2 * 24 * 3600_000; // los "no encontrado" se reintentan a los 2 días
 type Entry = { m: Meta | null; t: number };
 let disk: Record<string, Entry> = {};
@@ -13,6 +13,7 @@ try {
   localStorage.removeItem("nofufa-meta-v6");
   localStorage.removeItem("nofufa-meta-v7");
   localStorage.removeItem("nofufa-meta-v8");
+  localStorage.removeItem("nofufa-meta-v9");
   disk = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "{}");
 } catch {
   /* */
@@ -22,6 +23,20 @@ const yearOf = (v: unknown) => {
   const m = String(v ?? "").match(/(19|20)\d{2}/);
   return m ? +m[0] : undefined;
 };
+
+/** Tráiler de YouTube de Cinemeta: usa `trailers[].source`, `trailerStreams[].ytId` o el `trailer` clásico. */
+function cinemetaTrailer(m: any): string | undefined {
+  return (
+    youtubeId(m.trailer?.ytTrailerCode) ??
+    youtubeId(m.trailer?.source) ??
+    youtubeId(m.trailer?.url) ??
+    youtubeId(typeof m.trailer === "string" ? m.trailer : undefined) ??
+    youtubeId(m.trailers?.[0]?.ytTrailerCode) ??
+    youtubeId(m.trailers?.[0]?.source) ??
+    youtubeId(m.trailers?.[0]?.url) ??
+    youtubeId(m.trailerStreams?.[0]?.ytId)
+  );
+}
 
 async function cinemeta(q: Query, kind: "series" | "movie"): Promise<Meta | null> {
   const r = await fetch(
@@ -74,12 +89,7 @@ async function cinemetaDetail(kind: "series" | "movie", best: any): Promise<Meta
     poster: m.poster,
     background: m.background ?? `https://images.metahub.space/background/large/${id}/img`,
     logo: m.logo,
-    trailer:
-      youtubeId(m.trailer?.ytTrailerCode) ??
-      youtubeId(m.trailer?.url) ??
-      youtubeId(typeof m.trailer === "string" ? m.trailer : undefined) ??
-      youtubeId(m.trailers?.[0]?.ytTrailerCode) ??
-      youtubeId(m.trailers?.[0]?.url),
+    trailer: cinemetaTrailer(m),
     episodes,
     source: "cinemeta",
     kind: kind === "movie" ? "movie" : "series",
@@ -300,7 +310,7 @@ export function fetchMeta(name: string, kind: Kind): Promise<Meta | null> {
 export function clearMetaCache() {
   disk = {};
   mem.clear();
-  for (const k of ["nofufa-meta-v3", "nofufa-meta-v4", "nofufa-meta-v5", "nofufa-meta-v6", "nofufa-meta-v7", "nofufa-meta-v8", CACHE_KEY]) localStorage.removeItem(k);
+  for (const k of ["nofufa-meta-v3", "nofufa-meta-v4", "nofufa-meta-v5", "nofufa-meta-v6", "nofufa-meta-v7", "nofufa-meta-v8", "nofufa-meta-v9", CACHE_KEY]) localStorage.removeItem(k);
 }
 
 /* ---------- "Corregir datos": varias opciones y búsqueda manual ---------- */
