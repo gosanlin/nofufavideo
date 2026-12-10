@@ -1,3 +1,4 @@
+import { franchiseKey } from "./franchise";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Info, Play, Plus, Check, ChevronLeft, ChevronRight, Pause } from "lucide-react";
 import type { Episode, Kind, Title } from "./types";
@@ -59,9 +60,7 @@ export function Home({ titles, onOpen, onPlay }: Props) {
   const franchises = useMemo(() => {
     const map = new Map<string, Title[]>();
     for (const t of titles.filter((x) => x.kind === "movie")) {
-      const raw = (t.meta?.title ?? t.name).trim();
-      const words = raw.split(/\s+/).filter(Boolean);
-      const base = words.slice(0, Math.min(2, words.length)).join(" ");
+      const base = franchiseKey(t.meta?.title ?? t.name);
       if (!base) continue;
       const arr = map.get(base) ?? [];
       arr.push(t);
